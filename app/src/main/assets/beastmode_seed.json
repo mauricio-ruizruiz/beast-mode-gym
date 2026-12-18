@@ -1,0 +1,1745 @@
+{
+  "schemaVersion": 4,
+  "appName": "Beast Mode",
+  "defaultUser": {
+    "name": "Mauricio",
+    "bodyWeight": 98.5,
+    "preferredUnit": "KG",
+    "focus": "HYBRID",
+    "kgIncrement": 2.5,
+    "lbsIncrement": 5.0,
+    "autoStartRest": true,
+    "hapticFeedback": true,
+    "keepScreenOn": true,
+    "showRir": true,
+    "defaultRestSeconds": 90,
+    "quickExerciseUnitSwitch": true,
+    "weeklyPattern": "3-1-2-1",
+    "activeGymId": "gym_main"
+  },
+  "covers": [
+    { "id": "cover_push", "name": "Push · Empuje", "drawable": "cover_push" },
+    { "id": "cover_pull", "name": "Pull · Tirón", "drawable": "cover_pull" },
+    { "id": "cover_legs", "name": "Legs · Pierna", "drawable": "cover_legs" },
+    { "id": "cover_torso", "name": "Torso · Upper", "drawable": "cover_torso" },
+    {
+      "id": "cover_shoulders_arms",
+      "name": "Hombros y Brazos",
+      "drawable": "cover_shoulders_arms"
+    },
+    {
+      "id": "cover_core",
+      "name": "Core y Estabilidad",
+      "drawable": "cover_core"
+    },
+    {
+      "id": "cover_calisthenics",
+      "name": "Calistenia",
+      "drawable": "cover_calisthenics"
+    },
+    {
+      "id": "cover_hybrid",
+      "name": "Híbrido y Motor",
+      "drawable": "cover_hybrid"
+    },
+    {
+      "id": "cover_fullbody",
+      "name": "Fuerza General",
+      "drawable": "cover_fullbody"
+    },
+    {
+      "id": "cover_mobility",
+      "name": "Movilidad y Descanso",
+      "drawable": "cover_mobility"
+    },
+    {
+      "id": "cover_rest_recovery",
+      "name": "Recovery · Descanso",
+      "drawable": "cover_rest_recovery"
+    },
+    {
+      "id": "cover_rest_cardio",
+      "name": "Cardio Moderado",
+      "drawable": "cover_rest_cardio"
+    },
+    {
+      "id": "cover_rest_yoga",
+      "name": "Yoga y Flexibilidad",
+      "drawable": "cover_rest_yoga"
+    }
+  ],
+  "completionCovers": [
+    {
+      "id": "cover_finish_01",
+      "name": "Bestia Desatada",
+      "drawable": "cover_finish_01"
+    },
+    {
+      "id": "cover_finish_02",
+      "name": "Misión Cumplida",
+      "drawable": "cover_finish_02"
+    },
+    {
+      "id": "cover_finish_03",
+      "name": "Dominio Total",
+      "drawable": "cover_finish_03"
+    },
+    {
+      "id": "cover_finish_04",
+      "name": "Fuerza Bruta",
+      "drawable": "cover_finish_04"
+    },
+    {
+      "id": "cover_finish_05",
+      "name": "Sin Excusas",
+      "drawable": "cover_finish_05"
+    },
+    {
+      "id": "cover_finish_06",
+      "name": "Nivel Alfa",
+      "drawable": "cover_finish_06"
+    },
+    {
+      "id": "cover_finish_07",
+      "name": "Hierro y Disciplina",
+      "drawable": "cover_finish_07"
+    },
+    {
+      "id": "cover_finish_08",
+      "name": "Recuperación Activa",
+      "drawable": "cover_finish_08"
+    }
+  ],
+  "equipmentCatalog": [
+    {
+      "id": "eq_olympic_barbell",
+      "name": "Barra Olímpica (20 kg)",
+      "category": "FREE_WEIGHT"
+    },
+    { "id": "eq_ez_bar", "name": "Barra Z (EZ)", "category": "FREE_WEIGHT" },
+    { "id": "eq_dumbbells", "name": "Mancuernas", "category": "FREE_WEIGHT" },
+    {
+      "id": "eq_kettlebells",
+      "name": "Pesas Rusas (Kettlebells)",
+      "category": "FREE_WEIGHT"
+    },
+    { "id": "eq_flat_bench", "name": "Banco Plano", "category": "FREE_WEIGHT" },
+    {
+      "id": "eq_adjustable_bench",
+      "name": "Banco Inclinado / Ajustable",
+      "category": "FREE_WEIGHT"
+    },
+    {
+      "id": "eq_squat_rack",
+      "name": "Rack de Sentadillas",
+      "category": "FREE_WEIGHT"
+    },
+    {
+      "id": "eq_preacher_bench",
+      "name": "Banco Predicador",
+      "category": "FREE_WEIGHT"
+    },
+    {
+      "id": "eq_hyperextension_bench",
+      "name": "Banco Romano / Hiperextensiones",
+      "category": "FREE_WEIGHT"
+    },
+    {
+      "id": "eq_cable_tower",
+      "name": "Estación de Poleas",
+      "category": "CABLES"
+    },
+    {
+      "id": "att_straight_bar",
+      "name": "Barra Recta de Polea",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_lat_bar_wide",
+      "name": "Barra Amplia de Jalón",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_mag_grip",
+      "name": "Agarre Ergonómico MAG",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_v_bar",
+      "name": "Triángulo / Agarre V",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_tricep_rope",
+      "name": "Cuerda Trenzada",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_d_handle",
+      "name": "Estribo Individual (D-Handle)",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "att_ankle_cuff",
+      "name": "Muñequera / Arnés de Tobillo",
+      "category": "ATTACHMENTS"
+    },
+    {
+      "id": "eq_chest_press_machine",
+      "name": "Máquina Press de Pecho",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_peck_deck",
+      "name": "Contractora / Pec Deck",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_seated_row_machine",
+      "name": "Máquina Remo Pecho Apoyado",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_leg_press_45",
+      "name": "Prensa de Pierna 45°",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_hack_squat",
+      "name": "Máquina Sentadilla Hack",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_leg_extension",
+      "name": "Máquina Extensión Cuádriceps",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_seated_leg_curl",
+      "name": "Máquina Curl Femoral Sentado",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_glute_kickback_machine",
+      "name": "Máquina Patada de Glúteo",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_hip_abductor",
+      "name": "Máquina Abducción de Cadera",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_standing_calf_machine",
+      "name": "Máquina Gemelos de Pie",
+      "category": "MACHINES"
+    },
+    {
+      "id": "eq_pullup_bar",
+      "name": "Barra de Dominadas",
+      "category": "CALISTHENICS"
+    },
+    {
+      "id": "eq_dip_bars",
+      "name": "Barras Paralelas",
+      "category": "CALISTHENICS"
+    },
+    {
+      "id": "eq_trx_rings",
+      "name": "TRX / Anillas",
+      "category": "CALISTHENICS"
+    },
+    {
+      "id": "eq_dip_belt",
+      "name": "Cinturón de Lastre",
+      "category": "CALISTHENICS"
+    },
+    {
+      "id": "eq_ab_wheel",
+      "name": "Rueda Abdominal",
+      "category": "CALISTHENICS"
+    },
+    {
+      "id": "eq_floor_mat",
+      "name": "Colchoneta / Suelo",
+      "category": "CALISTHENICS"
+    }
+  ],
+  "gyms": [
+    {
+      "id": "gym_main",
+      "name": "Mi Gimnasio",
+      "availableEquipment": [
+        "eq_olympic_barbell",
+        "eq_ez_bar",
+        "eq_dumbbells",
+        "eq_kettlebells",
+        "eq_flat_bench",
+        "eq_adjustable_bench",
+        "eq_squat_rack",
+        "eq_preacher_bench",
+        "eq_hyperextension_bench",
+        "eq_cable_tower",
+        "att_straight_bar",
+        "att_lat_bar_wide",
+        "att_mag_grip",
+        "att_v_bar",
+        "att_tricep_rope",
+        "att_d_handle",
+        "att_ankle_cuff",
+        "eq_chest_press_machine",
+        "eq_peck_deck",
+        "eq_seated_row_machine",
+        "eq_leg_press_45",
+        "eq_leg_extension",
+        "eq_seated_leg_curl",
+        "eq_glute_kickback_machine",
+        "eq_hip_abductor",
+        "eq_standing_calf_machine",
+        "eq_pullup_bar",
+        "eq_dip_bars",
+        "eq_trx_rings",
+        "eq_dip_belt",
+        "eq_ab_wheel",
+        "eq_floor_mat"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex_barbell_bench_press",
+      "name": "Press Banca Plano (Barra)",
+      "drawable": "ex_barbell_bench_press",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior", "Tríceps"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_olympic_barbell", "eq_flat_bench"],
+      "defaultModifier": "Agarre Medio",
+      "compatibleModifiers": [
+        "Agarre Medio",
+        "Agarre Amplio",
+        "Agarre Cerrado"
+      ],
+      "swapIds": [
+        "ex_dumbbell_bench_press",
+        "ex_machine_chest_press",
+        "ex_dips"
+      ]
+    },
+    {
+      "id": "ex_dumbbell_bench_press",
+      "name": "Press Banca Plano (Mancuernas)",
+      "drawable": "ex_dumbbell_bench_press",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior", "Tríceps"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dumbbells", "eq_flat_bench"],
+      "defaultModifier": "Agarre Prono",
+      "compatibleModifiers": ["Agarre Prono", "Agarre Neutro"],
+      "swapIds": [
+        "ex_barbell_bench_press",
+        "ex_machine_chest_press",
+        "ex_incline_db_press"
+      ]
+    },
+    {
+      "id": "ex_incline_db_press",
+      "name": "Press Inclinado con Mancuernas",
+      "drawable": "ex_incline_db_press",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior", "Tríceps"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dumbbells", "eq_adjustable_bench"],
+      "defaultModifier": "Banco 30°",
+      "compatibleModifiers": ["Banco 30°", "Banco 45°", "Agarre Neutro"],
+      "swapIds": [
+        "ex_dumbbell_bench_press",
+        "ex_machine_chest_press",
+        "ex_barbell_bench_press"
+      ]
+    },
+    {
+      "id": "ex_machine_chest_press",
+      "name": "Press de Pecho en Máquina",
+      "drawable": "ex_machine_chest_press",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior", "Tríceps"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_chest_press_machine"],
+      "defaultModifier": "Agarre Horizontal",
+      "compatibleModifiers": ["Agarre Horizontal", "Agarre Neutro"],
+      "swapIds": [
+        "ex_barbell_bench_press",
+        "ex_dumbbell_bench_press",
+        "ex_incline_db_press"
+      ]
+    },
+    {
+      "id": "ex_cable_fly",
+      "name": "Cruces en Polea",
+      "drawable": "ex_cable_fly",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower", "att_d_handle"],
+      "defaultModifier": "Polea Media · Estribos",
+      "compatibleModifiers": [
+        "Polea Media · Estribos",
+        "Polea Alta · Estribos",
+        "Polea Baja · Estribos"
+      ],
+      "swapIds": ["ex_peck_deck_fly", "ex_pushups"]
+    },
+    {
+      "id": "ex_peck_deck_fly",
+      "name": "Aperturas en Pec Deck",
+      "drawable": "ex_peck_deck_fly",
+      "category": "PUSH",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Deltoide Anterior"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_peck_deck"],
+      "defaultModifier": "Brazos Semiflexionados",
+      "compatibleModifiers": ["Brazos Semiflexionados", "Unilateral"],
+      "swapIds": ["ex_cable_fly", "ex_pushups"]
+    },
+    {
+      "id": "ex_ohp_barbell",
+      "name": "Press Militar con Barra",
+      "drawable": "ex_ohp_barbell",
+      "category": "PUSH",
+      "primaryMuscles": ["Hombros"],
+      "secondaryMuscles": ["Tríceps", "Core"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_olympic_barbell", "eq_squat_rack"],
+      "defaultModifier": "De Pie · Barra",
+      "compatibleModifiers": ["De Pie · Barra", "Sentado con Respaldo"],
+      "swapIds": [
+        "ex_ohp_dumbbell",
+        "ex_kettlebell_clean_press",
+        "ex_incline_db_press"
+      ]
+    },
+    {
+      "id": "ex_ohp_dumbbell",
+      "name": "Press de Hombro con Mancuernas",
+      "drawable": "ex_ohp_dumbbell",
+      "category": "PUSH",
+      "primaryMuscles": ["Hombros"],
+      "secondaryMuscles": ["Tríceps"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dumbbells", "eq_adjustable_bench"],
+      "defaultModifier": "Sentado · Agarre Prono",
+      "compatibleModifiers": [
+        "Sentado · Agarre Prono",
+        "Agarre Neutro",
+        "De Pie Unilateral"
+      ],
+      "swapIds": [
+        "ex_ohp_barbell",
+        "ex_kettlebell_clean_press",
+        "ex_incline_db_press"
+      ]
+    },
+    {
+      "id": "ex_lateral_raise_db",
+      "name": "Elevaciones Laterales (Mancuernas)",
+      "drawable": "ex_lateral_raise_db",
+      "category": "PUSH",
+      "primaryMuscles": ["Hombros"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_dumbbells"],
+      "defaultModifier": "De Pie · Bilateral",
+      "compatibleModifiers": [
+        "De Pie · Bilateral",
+        "Sentado",
+        "Inclinado Apoyado"
+      ],
+      "swapIds": ["ex_lateral_raise_cable"]
+    },
+    {
+      "id": "ex_lateral_raise_cable",
+      "name": "Elevaciones Laterales en Polea",
+      "drawable": "ex_lateral_raise_cable",
+      "category": "PUSH",
+      "primaryMuscles": ["Hombros"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower"],
+      "defaultModifier": "Muñequera (Cuff)",
+      "compatibleModifiers": [
+        "Muñequera (Cuff)",
+        "Estribo (D-Handle)",
+        "Polea tras Espalda"
+      ],
+      "swapIds": ["ex_lateral_raise_db"]
+    },
+    {
+      "id": "ex_rope_tricep_pushdown",
+      "name": "Extensión de Tríceps en Polea",
+      "drawable": "ex_rope_tricep_pushdown",
+      "category": "PUSH",
+      "primaryMuscles": ["Tríceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower"],
+      "defaultModifier": "Cuerda Trenzada",
+      "compatibleModifiers": [
+        "Cuerda Trenzada",
+        "Barra Recta",
+        "Barra V",
+        "Estribo Unilateral"
+      ],
+      "swapIds": ["ex_overhead_rope_extension", "ex_ez_skullcrusher"]
+    },
+    {
+      "id": "ex_overhead_rope_extension",
+      "name": "Extensión Tríceps Trasnuca (Overhead)",
+      "drawable": "ex_overhead_rope_extension",
+      "category": "PUSH",
+      "primaryMuscles": ["Tríceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower"],
+      "defaultModifier": "Polea · Cuerda",
+      "compatibleModifiers": [
+        "Polea · Cuerda",
+        "Mancuerna Unilateral",
+        "Mancuerna a Dos Manos",
+        "Barra Z Trasnuca"
+      ],
+      "swapIds": ["ex_rope_tricep_pushdown", "ex_ez_skullcrusher"]
+    },
+    {
+      "id": "ex_ez_skullcrusher",
+      "name": "Press Francés con Barra Z",
+      "drawable": "ex_ez_skullcrusher",
+      "category": "PUSH",
+      "primaryMuscles": ["Tríceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_ez_bar", "eq_flat_bench"],
+      "defaultModifier": "Banco Plano · Barra Z",
+      "compatibleModifiers": [
+        "Banco Plano · Barra Z",
+        "Banco Inclinado",
+        "Mancuernas Neutro"
+      ],
+      "swapIds": ["ex_overhead_rope_extension", "ex_rope_tricep_pushdown"]
+    },
+    {
+      "id": "ex_lat_pulldown_wide",
+      "name": "Jalón al Pecho en Polea",
+      "drawable": "ex_lat_pulldown_wide",
+      "category": "PULL",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_cable_tower"],
+      "defaultModifier": "Agarre MAG Neutro",
+      "compatibleModifiers": [
+        "Agarre MAG Neutro",
+        "Barra Amplia Prona",
+        "Triángulo V",
+        "Agarre Supino"
+      ],
+      "swapIds": ["ex_pullups", "ex_cable_seated_row_vbar"]
+    },
+    {
+      "id": "ex_cable_seated_row_vbar",
+      "name": "Remo Sentado en Polea Baja",
+      "drawable": "ex_cable_seated_row_vbar",
+      "category": "PULL",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_cable_tower"],
+      "defaultModifier": "Triángulo V Neutro",
+      "compatibleModifiers": [
+        "Triángulo V Neutro",
+        "Agarre MAG Medio",
+        "Barra Recta Prona",
+        "Estribo Unilateral"
+      ],
+      "swapIds": [
+        "ex_machine_seated_row",
+        "ex_barbell_row",
+        "ex_dumbbell_row",
+        "ex_archer_row"
+      ]
+    },
+    {
+      "id": "ex_barbell_row",
+      "name": "Remo con Barra",
+      "drawable": "ex_barbell_row",
+      "category": "PULL",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior", "Core"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_olympic_barbell"],
+      "defaultModifier": "Agarre Prono 45°",
+      "compatibleModifiers": ["Agarre Prono 45°", "Agarre Supino (Yates)"],
+      "swapIds": [
+        "ex_machine_seated_row",
+        "ex_dumbbell_row",
+        "ex_cable_seated_row_vbar"
+      ]
+    },
+    {
+      "id": "ex_dumbbell_row",
+      "name": "Remo Unilateral con Mancuerna",
+      "drawable": "ex_dumbbell_row",
+      "category": "PULL",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dumbbells", "eq_flat_bench"],
+      "defaultModifier": "Apoyo en Banco · Neutro",
+      "compatibleModifiers": [
+        "Apoyo en Banco · Neutro",
+        "Apoyo en Rack (Kroc)"
+      ],
+      "swapIds": [
+        "ex_machine_seated_row",
+        "ex_cable_seated_row_vbar",
+        "ex_barbell_row",
+        "ex_archer_row"
+      ]
+    },
+    {
+      "id": "ex_machine_seated_row",
+      "name": "Remo en Máquina (Pecho Apoyado)",
+      "drawable": "ex_machine_seated_row",
+      "category": "PULL",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_seated_row_machine"],
+      "defaultModifier": "Agarre Neutro",
+      "compatibleModifiers": [
+        "Agarre Neutro",
+        "Agarre Prono Alto",
+        "Unilateral"
+      ],
+      "swapIds": [
+        "ex_cable_seated_row_vbar",
+        "ex_dumbbell_row",
+        "ex_barbell_row"
+      ]
+    },
+    {
+      "id": "ex_facepull",
+      "name": "Facepull en Polea Alta",
+      "drawable": "ex_facepull",
+      "category": "PULL",
+      "primaryMuscles": ["Deltoide Posterior"],
+      "secondaryMuscles": ["Espalda"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower", "att_tricep_rope"],
+      "defaultModifier": "Cuerda · Rotación Externa",
+      "compatibleModifiers": ["Cuerda · Rotación Externa", "Doble Cuerda"],
+      "swapIds": ["ex_rear_delt_peck_deck"]
+    },
+    {
+      "id": "ex_rear_delt_peck_deck",
+      "name": "Pájaros en Pec Deck Inverso",
+      "drawable": "ex_rear_delt_peck_deck",
+      "category": "PULL",
+      "primaryMuscles": ["Deltoide Posterior"],
+      "secondaryMuscles": ["Espalda"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_peck_deck"],
+      "defaultModifier": "Agarre Neutro",
+      "compatibleModifiers": ["Agarre Neutro", "Agarre Prono"],
+      "swapIds": ["ex_facepull"]
+    },
+    {
+      "id": "ex_dumbbell_curl",
+      "name": "Curl de Bíceps con Mancuernas",
+      "drawable": "ex_dumbbell_curl",
+      "category": "PULL",
+      "primaryMuscles": ["Bíceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_dumbbells"],
+      "defaultModifier": "Supinación Alterno",
+      "compatibleModifiers": [
+        "Supinación Alterno",
+        "Martillo (Neutro)",
+        "Banco Inclinado"
+      ],
+      "swapIds": ["ex_ez_bar_curl", "ex_preacher_curl"]
+    },
+    {
+      "id": "ex_ez_bar_curl",
+      "name": "Curl de Bíceps con Barra Z",
+      "drawable": "ex_ez_bar_curl",
+      "category": "PULL",
+      "primaryMuscles": ["Bíceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_ez_bar"],
+      "defaultModifier": "Agarre Semisupino",
+      "compatibleModifiers": ["Agarre Semisupino", "Agarre Cerrado"],
+      "swapIds": ["ex_dumbbell_curl", "ex_preacher_curl"]
+    },
+    {
+      "id": "ex_preacher_curl",
+      "name": "Curl Predicador",
+      "drawable": "ex_preacher_curl",
+      "category": "PULL",
+      "primaryMuscles": ["Bíceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_preacher_bench", "eq_ez_bar"],
+      "defaultModifier": "Barra Z",
+      "compatibleModifiers": ["Barra Z", "Mancuerna Unilateral"],
+      "swapIds": ["ex_ez_bar_curl", "ex_dumbbell_curl"]
+    },
+    {
+      "id": "ex_back_squat",
+      "name": "Sentadilla Trasera con Barra",
+      "drawable": "ex_back_squat",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps", "Glúteos"],
+      "secondaryMuscles": ["Isquiosurales", "Core"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_olympic_barbell", "eq_squat_rack"],
+      "defaultModifier": "Barra Alta",
+      "compatibleModifiers": ["Barra Alta", "Barra Baja (Low Bar)"],
+      "swapIds": [
+        "ex_leg_press_45",
+        "ex_hack_squat",
+        "ex_bulgarian_split_squat",
+        "ex_kettlebell_goblet_squat"
+      ]
+    },
+    {
+      "id": "ex_hack_squat",
+      "name": "Sentadilla Hack en Máquina",
+      "drawable": "ex_hack_squat",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps"],
+      "secondaryMuscles": ["Glúteos"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 150,
+      "requiredEquipment": ["eq_hack_squat"],
+      "defaultModifier": "Pies Bajos · Énfasis Cuádriceps",
+      "compatibleModifiers": [
+        "Pies Bajos · Énfasis Cuádriceps",
+        "Pies Altos · Glúteo"
+      ],
+      "swapIds": [
+        "ex_leg_press_45",
+        "ex_back_squat",
+        "ex_bulgarian_split_squat"
+      ]
+    },
+    {
+      "id": "ex_leg_press_45",
+      "name": "Prensa de Pierna 45°",
+      "drawable": "ex_leg_press_45",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps", "Glúteos"],
+      "secondaryMuscles": ["Isquiosurales"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 150,
+      "requiredEquipment": ["eq_leg_press_45"],
+      "defaultModifier": "Posición Media",
+      "compatibleModifiers": [
+        "Posición Media",
+        "Pies Bajos · Cuádriceps",
+        "Unilateral"
+      ],
+      "swapIds": ["ex_hack_squat", "ex_back_squat", "ex_bulgarian_split_squat"]
+    },
+    {
+      "id": "ex_bulgarian_split_squat",
+      "name": "Sentadilla Búlgara",
+      "drawable": "ex_bulgarian_split_squat",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps", "Glúteos"],
+      "secondaryMuscles": ["Core"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dumbbells", "eq_flat_bench"],
+      "defaultModifier": "Mancuernas",
+      "compatibleModifiers": ["Mancuernas", "Inclinado · Énfasis Glúteo"],
+      "swapIds": [
+        "ex_leg_press_45",
+        "ex_hack_squat",
+        "ex_back_squat",
+        "ex_kettlebell_goblet_squat"
+      ]
+    },
+    {
+      "id": "ex_kettlebell_goblet_squat",
+      "name": "Sentadilla Goblet (Kettlebell)",
+      "drawable": "ex_kettlebell_goblet_squat",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps", "Glúteos"],
+      "secondaryMuscles": ["Core"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 90,
+      "requiredEquipment": ["eq_kettlebells"],
+      "defaultModifier": "Talones Planos",
+      "compatibleModifiers": [
+        "Talones Planos",
+        "Talones Elevados",
+        "Pausa 2s Abajo"
+      ],
+      "swapIds": [
+        "ex_back_squat",
+        "ex_bulgarian_split_squat",
+        "ex_leg_press_45"
+      ]
+    },
+    {
+      "id": "ex_leg_extension",
+      "name": "Extensión de Cuádriceps",
+      "drawable": "ex_leg_extension",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_leg_extension"],
+      "defaultModifier": "Bilateral",
+      "compatibleModifiers": ["Bilateral", "Unilateral"],
+      "swapIds": ["ex_bulgarian_split_squat"]
+    },
+    {
+      "id": "ex_rdl_barbell",
+      "name": "Peso Muerto Rumano (Barra)",
+      "drawable": "ex_rdl_barbell",
+      "category": "LEGS",
+      "primaryMuscles": ["Isquiosurales", "Glúteos"],
+      "secondaryMuscles": ["Espalda"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_olympic_barbell"],
+      "defaultModifier": "Barra · Mixto",
+      "compatibleModifiers": [
+        "Barra · Mixto",
+        "Con Mancuernas",
+        "Solo (Peso Corporal)",
+        "En Máquina Smith"
+      ],
+      "swapIds": [
+        "ex_seated_leg_curl",
+        "ex_hyperextension",
+        "ex_kettlebell_swing"
+      ]
+    },
+    {
+      "id": "ex_hyperextension",
+      "name": "Hiperextensiones en Banco Romano",
+      "drawable": "ex_hyperextension",
+      "category": "LEGS",
+      "primaryMuscles": ["Isquiosurales", "Glúteos"],
+      "secondaryMuscles": ["Espalda"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 90,
+      "requiredEquipment": ["eq_hyperextension_bench"],
+      "defaultModifier": "Glúteos / Isquios (Énfasis Cadera)",
+      "compatibleModifiers": [
+        "Glúteos / Isquios (Énfasis Cadera)",
+        "Espalda Baja (Énfasis Lumbar)",
+        "Con Disco / Lastre"
+      ],
+      "swapIds": ["ex_rdl_barbell", "ex_seated_leg_curl", "ex_kettlebell_swing"]
+    },
+    {
+      "id": "ex_seated_leg_curl",
+      "name": "Curl Femoral Sentado",
+      "drawable": "ex_seated_leg_curl",
+      "category": "LEGS",
+      "primaryMuscles": ["Isquiosurales"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_seated_leg_curl"],
+      "defaultModifier": "Bilateral",
+      "compatibleModifiers": ["Bilateral", "Unilateral"],
+      "swapIds": ["ex_rdl_barbell", "ex_hyperextension"]
+    },
+    {
+      "id": "ex_glute_kickback",
+      "name": "Patada de Glúteo",
+      "drawable": "ex_glute_kickback",
+      "category": "LEGS",
+      "primaryMuscles": ["Glúteos"],
+      "secondaryMuscles": ["Isquiosurales"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_cable_tower", "att_ankle_cuff"],
+      "defaultModifier": "Polea · Tobillo",
+      "compatibleModifiers": ["Polea · Tobillo", "Máquina Guiada"],
+      "swapIds": ["ex_hip_abduction", "ex_rdl_barbell", "ex_hyperextension"]
+    },
+    {
+      "id": "ex_hip_abduction",
+      "name": "Abducción de Cadera en Máquina",
+      "drawable": "ex_hip_abduction",
+      "category": "LEGS",
+      "primaryMuscles": ["Glúteos"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_hip_abductor"],
+      "defaultModifier": "Torso Erguido",
+      "compatibleModifiers": ["Torso Erguido", "Torso Inclinado Adelante"],
+      "swapIds": ["ex_glute_kickback"]
+    },
+    {
+      "id": "ex_standing_calf_raise",
+      "name": "Elevación de Talones de Pie",
+      "drawable": "ex_standing_calf_raise",
+      "category": "LEGS",
+      "primaryMuscles": ["Gemelos"],
+      "secondaryMuscles": [],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_standing_calf_machine"],
+      "defaultModifier": "Máquina de Pie (Pausa 2s Abajo)",
+      "compatibleModifiers": [
+        "Máquina de Pie (Pausa 2s Abajo)",
+        "Prensa 45°",
+        "Mancuernas (Bilateral)",
+        "Mancuerna (Unilateral)"
+      ],
+      "swapIds": []
+    },
+    {
+      "id": "ex_pullups",
+      "name": "Dominadas (Lastradas / Libres)",
+      "drawable": "ex_pullups",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Core"],
+      "movementType": "HEAVY_COMPOUND",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 180,
+      "requiredEquipment": ["eq_pullup_bar"],
+      "defaultModifier": "Agarre Prono Medio",
+      "compatibleModifiers": [
+        "Agarre Prono Medio",
+        "Agarre Neutro",
+        "Agarre Supino (Chin-ups)",
+        "Aguante Isométrico"
+      ],
+      "swapIds": [
+        "ex_lat_pulldown_wide",
+        "ex_trx_inverted_row",
+        "ex_archer_row"
+      ]
+    },
+    {
+      "id": "ex_dips",
+      "name": "Fondos en Paralelas",
+      "drawable": "ex_dips",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Pecho", "Tríceps"],
+      "secondaryMuscles": ["Deltoide Anterior"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 120,
+      "requiredEquipment": ["eq_dip_bars"],
+      "defaultModifier": "Torso Inclinado",
+      "compatibleModifiers": [
+        "Torso Inclinado",
+        "Torso Vertical (Tríceps)",
+        "Aguante Isométrico"
+      ],
+      "swapIds": [
+        "ex_barbell_bench_press",
+        "ex_machine_chest_press",
+        "ex_pushups"
+      ]
+    },
+    {
+      "id": "ex_pushups",
+      "name": "Flexiones (Push-ups)",
+      "drawable": "ex_pushups",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Pecho"],
+      "secondaryMuscles": ["Tríceps", "Deltoide Anterior", "Core"],
+      "movementType": "ISOLATION",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_floor_mat"],
+      "defaultModifier": "Ancho Hombros",
+      "compatibleModifiers": [
+        "Ancho Hombros",
+        "Pies Elevados (Declinadas)",
+        "Isométrico Fondo"
+      ],
+      "swapIds": ["ex_dips", "ex_machine_chest_press", "ex_cable_fly"]
+    },
+    {
+      "id": "ex_trx_inverted_row",
+      "name": "Remo Invertido en TRX / Anillas",
+      "drawable": "ex_trx_inverted_row",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior", "Core"],
+      "movementType": "ISOLATION",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_trx_rings"],
+      "defaultModifier": "Neutro Rotativo",
+      "compatibleModifiers": ["Neutro Rotativo", "Pies Elevados"],
+      "swapIds": [
+        "ex_archer_row",
+        "ex_cable_seated_row_vbar",
+        "ex_machine_seated_row",
+        "ex_pullups"
+      ]
+    },
+    {
+      "id": "ex_archer_row",
+      "name": "Remo Arquero (Archer Row)",
+      "drawable": "ex_archer_row",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Espalda"],
+      "secondaryMuscles": ["Bíceps", "Deltoide Posterior", "Core"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 90,
+      "requiredEquipment": ["eq_trx_rings"],
+      "defaultModifier": "TRX / Anillas · Alterno",
+      "compatibleModifiers": [
+        "TRX / Anillas · Alterno",
+        "Pies Elevados",
+        "Unilateral Estático"
+      ],
+      "swapIds": [
+        "ex_trx_inverted_row",
+        "ex_dumbbell_row",
+        "ex_cable_seated_row_vbar"
+      ]
+    },
+    {
+      "id": "ex_hanging_leg_raise",
+      "name": "Elevación de Piernas Colgado",
+      "drawable": "ex_hanging_leg_raise",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core"],
+      "secondaryMuscles": [],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 45,
+      "requiredEquipment": ["eq_pullup_bar"],
+      "defaultModifier": "Toes to Bar",
+      "compatibleModifiers": [
+        "Toes to Bar",
+        "Rodillas al Pecho",
+        "Aguante L-Sit"
+      ],
+      "swapIds": ["ex_ab_wheel_rollout", "ex_cable_crunch", "ex_plank_hold"]
+    },
+    {
+      "id": "ex_ab_wheel_rollout",
+      "name": "Rueda Abdominal (Ab Wheel)",
+      "drawable": "ex_ab_wheel_rollout",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core"],
+      "secondaryMuscles": ["Hombros"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "BODYWEIGHT_OPTIONAL_LOAD",
+      "defaultRestSeconds": 45,
+      "requiredEquipment": ["eq_ab_wheel", "eq_floor_mat"],
+      "defaultModifier": "De Rodillas",
+      "compatibleModifiers": ["De Rodillas", "De Pie"],
+      "swapIds": ["ex_hanging_leg_raise", "ex_cable_crunch", "ex_plank_hold"]
+    },
+    {
+      "id": "ex_cable_woodchopper",
+      "name": "Leñador en Polea (Woodchopper)",
+      "drawable": "ex_cable_woodchopper",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core"],
+      "secondaryMuscles": ["Hombros"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 60,
+      "requiredEquipment": ["eq_cable_tower", "att_d_handle"],
+      "defaultModifier": "Polea Alta a Baja",
+      "compatibleModifiers": [
+        "Polea Alta a Baja",
+        "Polea Baja a Alta",
+        "Polea Media (Horizontal)"
+      ],
+      "swapIds": ["ex_cable_crunch", "ex_plank_hold"]
+    },
+    {
+      "id": "ex_cable_crunch",
+      "name": "Encogimiento en Polea (Cable Crunch)",
+      "drawable": "ex_cable_crunch",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core"],
+      "secondaryMuscles": [],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 60,
+      "requiredEquipment": ["eq_cable_tower", "att_tricep_rope"],
+      "defaultModifier": "Arrodillado · Cuerda",
+      "compatibleModifiers": [
+        "Arrodillado · Cuerda",
+        "De Pie · Espalda Apoyada"
+      ],
+      "swapIds": [
+        "ex_hanging_leg_raise",
+        "ex_ab_wheel_rollout",
+        "ex_cable_woodchopper"
+      ]
+    },
+    {
+      "id": "ex_plank_hold",
+      "name": "Plancha Abdominal Isométrica",
+      "drawable": "ex_plank_hold",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core"],
+      "secondaryMuscles": ["Hombros", "Glúteos"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "TIME_SECONDS",
+      "defaultRestSeconds": 45,
+      "requiredEquipment": ["eq_floor_mat"],
+      "defaultModifier": "Plancha RKC",
+      "compatibleModifiers": [
+        "Plancha RKC",
+        "Plancha Lateral",
+        "Con Disco en Espalda"
+      ],
+      "swapIds": [
+        "ex_ab_wheel_rollout",
+        "ex_hanging_leg_raise",
+        "ex_cable_woodchopper"
+      ]
+    },
+    {
+      "id": "ex_kettlebell_farmers_walk",
+      "name": "Paseo del Granjero (Kettlebells)",
+      "drawable": "ex_kettlebell_farmers_walk",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core", "Híbrido"],
+      "secondaryMuscles": ["Espalda", "Glúteos"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "DISTANCE_OR_TIME_LOAD",
+      "defaultRestSeconds": 60,
+      "requiredEquipment": ["eq_kettlebells"],
+      "defaultModifier": "Bilateral Pesado",
+      "compatibleModifiers": ["Bilateral Pesado", "Suitcase Unilateral"],
+      "swapIds": ["ex_plank_hold", "ex_kettlebell_swing"]
+    },
+    {
+      "id": "ex_kettlebell_swing",
+      "name": "Swing con Kettlebell",
+      "drawable": "ex_kettlebell_swing",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Glúteos", "Isquiosurales", "Híbrido"],
+      "secondaryMuscles": ["Core", "Espalda"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 60,
+      "requiredEquipment": ["eq_kettlebells"],
+      "defaultModifier": "Ruso (Altura Hombros)",
+      "compatibleModifiers": [
+        "Ruso (Altura Hombros)",
+        "Americano (Overhead)",
+        "Unilateral"
+      ],
+      "swapIds": [
+        "ex_hyperextension",
+        "ex_rdl_barbell",
+        "ex_kettlebell_farmers_walk"
+      ]
+    },
+    {
+      "id": "ex_kettlebell_clean_press",
+      "name": "Clean & Press con Kettlebell",
+      "drawable": "ex_kettlebell_clean_press",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Hombros", "Híbrido"],
+      "secondaryMuscles": ["Core", "Glúteos", "Tríceps"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 90,
+      "requiredEquipment": ["eq_kettlebells"],
+      "defaultModifier": "Unilateral Alterno",
+      "compatibleModifiers": ["Unilateral Alterno", "Doble Kettlebell"],
+      "swapIds": ["ex_ohp_barbell", "ex_ohp_dumbbell", "ex_kettlebell_swing"]
+    }
+  ],
+  "routines": [
+    {
+      "id": "routine_base_push",
+      "name": "Push · Fuerza e Hipertrofia",
+      "description": "Día 1 de rotación PPLUL: empuje pesado, inclinados, fondos y hombros.",
+      "isActive": true,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 1,
+      "blocks": [
+        {
+          "id": "block_base_push",
+          "dayIndex": 1,
+          "name": "Push · Fuerza e Hipertrofia",
+          "blockType": "PUSH",
+          "coverId": "cover_push",
+          "exercises": [
+            {
+              "exerciseId": "ex_barbell_bench_press",
+              "sets": 4,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Agarre Medio"
+            },
+            {
+              "exerciseId": "ex_incline_db_press",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Banco 30°"
+            },
+            {
+              "exerciseId": "ex_dips",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Torso Inclinado"
+            },
+            {
+              "exerciseId": "ex_lateral_raise_cable",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Muñequera (Cuff)"
+            },
+            {
+              "exerciseId": "ex_rope_tricep_pushdown",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Cuerda Trenzada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_base_pull",
+      "name": "Pull · Tracción y Posterior",
+      "description": "Día 2 de rotación PPLUL: dominadas lastradas, remos y cadena posterior.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 2,
+      "blocks": [
+        {
+          "id": "block_base_pull",
+          "dayIndex": 1,
+          "name": "Pull · Tracción y Posterior",
+          "blockType": "PULL",
+          "coverId": "cover_pull",
+          "exercises": [
+            {
+              "exerciseId": "ex_pullups",
+              "sets": 4,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Agarre Prono Medio"
+            },
+            {
+              "exerciseId": "ex_barbell_row",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Agarre Prono 45°"
+            },
+            {
+              "exerciseId": "ex_cable_seated_row_vbar",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Triángulo V Neutro"
+            },
+            {
+              "exerciseId": "ex_facepull",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Cuerda · Rotación Externa"
+            },
+            {
+              "exerciseId": "ex_ez_bar_curl",
+              "sets": 3,
+              "repRange": "8-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Agarre Semisupino"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_base_legs",
+      "name": "Legs · Fuerza Base",
+      "description": "Día 3 de rotación PPLUL: sentadilla, bisagra posterior y gemelos.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 3,
+      "blocks": [
+        {
+          "id": "block_base_legs",
+          "dayIndex": 1,
+          "name": "Legs · Fuerza Base",
+          "blockType": "LEGS",
+          "coverId": "cover_legs",
+          "exercises": [
+            {
+              "exerciseId": "ex_back_squat",
+              "sets": 4,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Barra Alta"
+            },
+            {
+              "exerciseId": "ex_rdl_barbell",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Barra · Mixto"
+            },
+            {
+              "exerciseId": "ex_leg_press_45",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Posición Media"
+            },
+            {
+              "exerciseId": "ex_seated_leg_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Bilateral"
+            },
+            {
+              "exerciseId": "ex_standing_calf_raise",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Máquina de Pie (Pausa 2s Abajo)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_base_torso",
+      "name": "Torso · Calistenia y Ángulos",
+      "description": "Día 4 de rotación PPLUL: torso completo con calistenia y accesorios de brazos.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 4,
+      "blocks": [
+        {
+          "id": "block_base_torso",
+          "dayIndex": 1,
+          "name": "Torso · Calistenia y Ángulos",
+          "blockType": "TORSO",
+          "coverId": "cover_torso",
+          "exercises": [
+            {
+              "exerciseId": "ex_ohp_barbell",
+              "sets": 4,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "De Pie · Barra"
+            },
+            {
+              "exerciseId": "ex_lat_pulldown_wide",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Agarre MAG Neutro"
+            },
+            {
+              "exerciseId": "ex_machine_chest_press",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Agarre Horizontal"
+            },
+            {
+              "exerciseId": "ex_archer_row",
+              "sets": 3,
+              "repRange": "8-12",
+              "targetRir": 1,
+              "restSeconds": 90,
+              "modifier": "TRX / Anillas · Alterno"
+            },
+            {
+              "exerciseId": "ex_lateral_raise_db",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "De Pie · Bilateral"
+            },
+            {
+              "exerciseId": "ex_overhead_rope_extension",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Polea · Cuerda"
+            },
+            {
+              "exerciseId": "ex_dumbbell_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Supinación Alterno"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_base_legs_hybrid",
+      "name": "Pierna + Híbrido · Motor y Glúteo",
+      "description": "Día 5 de rotación PPLUL: unilateral de pierna, hiperextensiones, core y kettlebells.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 5,
+      "blocks": [
+        {
+          "id": "block_base_legs_hybrid",
+          "dayIndex": 1,
+          "name": "Pierna + Híbrido · Motor y Glúteo",
+          "blockType": "HYBRID",
+          "coverId": "cover_hybrid",
+          "exercises": [
+            {
+              "exerciseId": "ex_bulgarian_split_squat",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Mancuernas"
+            },
+            {
+              "exerciseId": "ex_hyperextension",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 90,
+              "modifier": "Glúteos / Isquios (Énfasis Cadera)"
+            },
+            {
+              "exerciseId": "ex_leg_extension",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Bilateral"
+            },
+            {
+              "exerciseId": "ex_cable_woodchopper",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Polea Alta a Baja"
+            },
+            {
+              "exerciseId": "ex_kettlebell_swing",
+              "sets": 3,
+              "repRange": "15-20",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Ruso (Altura Hombros)"
+            },
+            {
+              "exerciseId": "ex_kettlebell_farmers_walk",
+              "sets": 4,
+              "repRange": "40s",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Bilateral Pesado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_custom_core",
+      "name": "Core · Estabilidad y Control",
+      "description": "Sesión enfocada en estabilidad lumbopélvica, rotación en polea y transporte.",
+      "isActive": false,
+      "isTemplate": false,
+      "isBase": false,
+      "rotationOrder": 6,
+      "blocks": [
+        {
+          "id": "block_custom_core",
+          "dayIndex": 1,
+          "name": "Core · Estabilidad y Control",
+          "blockType": "CORE",
+          "coverId": "cover_core",
+          "exercises": [
+            {
+              "exerciseId": "ex_cable_crunch",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Arrodillado · Cuerda"
+            },
+            {
+              "exerciseId": "ex_cable_woodchopper",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Polea Alta a Baja"
+            },
+            {
+              "exerciseId": "ex_ab_wheel_rollout",
+              "sets": 3,
+              "repRange": "10-15",
+              "targetRir": 1,
+              "restSeconds": 45,
+              "modifier": "De Rodillas"
+            },
+            {
+              "exerciseId": "ex_hanging_leg_raise",
+              "sets": 3,
+              "repRange": "10-15",
+              "targetRir": 1,
+              "restSeconds": 45,
+              "modifier": "Toes to Bar"
+            },
+            {
+              "exerciseId": "ex_kettlebell_farmers_walk",
+              "sets": 4,
+              "repRange": "40s",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "Suitcase Unilateral"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_custom_calisthenics",
+      "name": "Calistenia · Tensión y Control",
+      "description": "Dominadas, fondos, remo arquero y control corporal.",
+      "isActive": false,
+      "isTemplate": false,
+      "isBase": false,
+      "rotationOrder": 7,
+      "blocks": [
+        {
+          "id": "block_custom_calisthenics",
+          "dayIndex": 1,
+          "name": "Calistenia · Tensión y Control",
+          "blockType": "CALISTHENICS",
+          "coverId": "cover_calisthenics",
+          "exercises": [
+            {
+              "exerciseId": "ex_pullups",
+              "sets": 4,
+              "repRange": "6-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Agarre Prono Medio"
+            },
+            {
+              "exerciseId": "ex_dips",
+              "sets": 4,
+              "repRange": "8-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Torso Inclinado"
+            },
+            {
+              "exerciseId": "ex_archer_row",
+              "sets": 3,
+              "repRange": "8-12",
+              "targetRir": 1,
+              "restSeconds": 90,
+              "modifier": "TRX / Anillas · Alterno"
+            },
+            {
+              "exerciseId": "ex_pushups",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Ancho Hombros"
+            },
+            {
+              "exerciseId": "ex_hanging_leg_raise",
+              "sets": 3,
+              "repRange": "10-15",
+              "targetRir": 1,
+              "restSeconds": 45,
+              "modifier": "Toes to Bar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_custom_fullbody",
+      "name": "Fuerza General · Full Body",
+      "description": "Sesión global de básicos compuestos para días sueltos o mantenimiento.",
+      "isActive": false,
+      "isTemplate": false,
+      "isBase": false,
+      "rotationOrder": 8,
+      "blocks": [
+        {
+          "id": "block_custom_fullbody",
+          "dayIndex": 1,
+          "name": "Fuerza General · Full Body",
+          "blockType": "FULLBODY",
+          "coverId": "cover_fullbody",
+          "exercises": [
+            {
+              "exerciseId": "ex_back_squat",
+              "sets": 3,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Barra Alta"
+            },
+            {
+              "exerciseId": "ex_barbell_bench_press",
+              "sets": 3,
+              "repRange": "6-8",
+              "targetRir": 1,
+              "restSeconds": 180,
+              "modifier": "Agarre Medio"
+            },
+            {
+              "exerciseId": "ex_barbell_row",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Agarre Prono 45°"
+            },
+            {
+              "exerciseId": "ex_ohp_barbell",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "De Pie · Barra"
+            },
+            {
+              "exerciseId": "ex_seated_leg_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Bilateral"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
