@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "appName": "Beast Mode",
   "defaultUser": {
     "name": "Mauricio",
@@ -749,6 +749,25 @@
       "swapIds": ["ex_ez_bar_curl", "ex_dumbbell_curl"]
     },
     {
+      "id": "ex_hammer_curl",
+      "name": "Curl Martillo con Mancuernas",
+      "drawable": "ex_hammer_curl",
+      "category": "PULL",
+      "primaryMuscles": ["Bíceps"],
+      "secondaryMuscles": ["Antebrazo"],
+      "movementType": "ISOLATION",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 75,
+      "requiredEquipment": ["eq_dumbbells"],
+      "defaultModifier": "Alterno · Agarre Neutro",
+      "compatibleModifiers": [
+        "Alterno · Agarre Neutro",
+        "Bilateral · Simultáneo",
+        "Polea con Cuerda"
+      ],
+      "swapIds": ["ex_dumbbell_curl", "ex_ez_bar_curl", "ex_preacher_curl"]
+    },
+    {
       "id": "ex_back_squat",
       "name": "Sentadilla Trasera con Barra",
       "drawable": "ex_back_squat",
@@ -954,6 +973,31 @@
       "defaultModifier": "Torso Erguido",
       "compatibleModifiers": ["Torso Erguido", "Torso Inclinado Adelante"],
       "swapIds": ["ex_glute_kickback"]
+    },
+    {
+      "id": "ex_lunges",
+      "name": "Desplantes (Lunges)",
+      "drawable": "ex_lunges",
+      "category": "LEGS",
+      "primaryMuscles": ["Cuádriceps", "Glúteos"],
+      "secondaryMuscles": ["Isquiosurales", "Core"],
+      "movementType": "MODERATE_COMPOUND",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 90,
+      "requiredEquipment": ["eq_dumbbells"],
+      "defaultModifier": "Caminando (Mancuernas)",
+      "compatibleModifiers": [
+        "Caminando (Mancuernas)",
+        "Reversa (Estáticos)",
+        "Estáticos Adelante",
+        "Con Kettlebells",
+        "Con Barra"
+      ],
+      "swapIds": [
+        "ex_bulgarian_split_squat",
+        "ex_kettlebell_goblet_squat",
+        "ex_leg_press_45"
+      ]
     },
     {
       "id": "ex_standing_calf_raise",
@@ -1198,6 +1242,28 @@
       "swapIds": ["ex_plank_hold", "ex_kettlebell_swing"]
     },
     {
+      "id": "ex_kettlebell_halo",
+      "name": "Halo con Kettlebell",
+      "drawable": "ex_kettlebell_halo",
+      "category": "CALISTHENICS_CORE",
+      "primaryMuscles": ["Core", "Hombros"],
+      "secondaryMuscles": ["Espalda"],
+      "movementType": "CORE_HYBRID",
+      "trackingType": "WEIGHT_REPS",
+      "defaultRestSeconds": 60,
+      "requiredEquipment": ["eq_kettlebells"],
+      "defaultModifier": "De Pie · Bilateral",
+      "compatibleModifiers": [
+        "De Pie · Bilateral",
+        "De Rodillas (Half-Kneeling)"
+      ],
+      "swapIds": [
+        "ex_plank_hold",
+        "ex_cable_woodchopper",
+        "ex_kettlebell_swing"
+      ]
+    },
+    {
       "id": "ex_kettlebell_swing",
       "name": "Swing con Kettlebell",
       "drawable": "ex_kettlebell_swing",
@@ -1245,6 +1311,7 @@
       "isTemplate": true,
       "isBase": true,
       "rotationOrder": 1,
+      "weekCycle": "A",
       "blocks": [
         {
           "id": "block_base_push",
@@ -1305,6 +1372,7 @@
       "isTemplate": true,
       "isBase": true,
       "rotationOrder": 2,
+      "weekCycle": "A",
       "blocks": [
         {
           "id": "block_base_pull",
@@ -1352,6 +1420,14 @@
               "targetRir": 1,
               "restSeconds": 75,
               "modifier": "Agarre Semisupino"
+            },
+            {
+              "exerciseId": "ex_hammer_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Alterno · Agarre Neutro"
             }
           ]
         }
@@ -1365,6 +1441,7 @@
       "isTemplate": true,
       "isBase": true,
       "rotationOrder": 3,
+      "weekCycle": "A",
       "blocks": [
         {
           "id": "block_base_legs",
@@ -1425,6 +1502,7 @@
       "isTemplate": true,
       "isBase": true,
       "rotationOrder": 4,
+      "weekCycle": "A",
       "blocks": [
         {
           "id": "block_base_torso",
@@ -1501,6 +1579,7 @@
       "isTemplate": true,
       "isBase": true,
       "rotationOrder": 5,
+      "weekCycle": "A",
       "blocks": [
         {
           "id": "block_base_legs_hybrid",
@@ -1534,6 +1613,14 @@
               "modifier": "Bilateral"
             },
             {
+              "exerciseId": "ex_standing_calf_raise",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Prensa 45°"
+            },
+            {
               "exerciseId": "ex_cable_woodchopper",
               "sets": 3,
               "repRange": "12-15",
@@ -1556,6 +1643,343 @@
               "targetRir": 1,
               "restSeconds": 60,
               "modifier": "Bilateral Pesado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_b_push",
+      "name": "Push B · Ángulos y Aislamiento",
+      "description": "Semana B · Día 1: énfasis inclinado, mancuernas, pec deck y press francés.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 1,
+      "weekCycle": "B",
+      "blocks": [
+        {
+          "id": "block_b_push",
+          "dayIndex": 1,
+          "name": "Push B · Ángulos y Aislamiento",
+          "blockType": "PUSH",
+          "coverId": "cover_push",
+          "exercises": [
+            {
+              "exerciseId": "ex_incline_db_press",
+              "sets": 4,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Banco 30°"
+            },
+            {
+              "exerciseId": "ex_dumbbell_bench_press",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Agarre Neutro"
+            },
+            {
+              "exerciseId": "ex_peck_deck_fly",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Brazos Semiflexionados"
+            },
+            {
+              "exerciseId": "ex_lateral_raise_db",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "De Pie · Bilateral"
+            },
+            {
+              "exerciseId": "ex_ez_skullcrusher",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Banco Plano · Barra Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_b_pull",
+      "name": "Pull B · Espalda Media y Bíceps",
+      "description": "Semana B · Día 2: jalón MAG, máquinas/mancuernas, deltoide posterior y doble curl.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 2,
+      "weekCycle": "B",
+      "blocks": [
+        {
+          "id": "block_b_pull",
+          "dayIndex": 1,
+          "name": "Pull B · Espalda Media y Bíceps",
+          "blockType": "PULL",
+          "coverId": "cover_pull",
+          "exercises": [
+            {
+              "exerciseId": "ex_lat_pulldown_wide",
+              "sets": 4,
+              "repRange": "8-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Agarre MAG Neutro"
+            },
+            {
+              "exerciseId": "ex_machine_seated_row",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Agarre Neutro"
+            },
+            {
+              "exerciseId": "ex_dumbbell_row",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Apoyo en Banco · Neutro"
+            },
+            {
+              "exerciseId": "ex_rear_delt_peck_deck",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Agarre Neutro"
+            },
+            {
+              "exerciseId": "ex_preacher_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Barra Z"
+            },
+            {
+              "exerciseId": "ex_hammer_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Alterno · Agarre Neutro"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_b_legs",
+      "name": "Legs B · Hipertrofia y Glúteo",
+      "description": "Semana B · Día 3: sentadilla hack, hiperextensiones, aislamiento y gemelos.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 3,
+      "weekCycle": "B",
+      "blocks": [
+        {
+          "id": "block_b_legs",
+          "dayIndex": 1,
+          "name": "Legs B · Hipertrofia y Glúteo",
+          "blockType": "LEGS",
+          "coverId": "cover_legs",
+          "exercises": [
+            {
+              "exerciseId": "ex_hack_squat",
+              "sets": 4,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Pies Bajos · Énfasis Cuádriceps"
+            },
+            {
+              "exerciseId": "ex_hyperextension",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 90,
+              "modifier": "Glúteos / Isquios (Énfasis Cadera)"
+            },
+            {
+              "exerciseId": "ex_leg_extension",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Bilateral"
+            },
+            {
+              "exerciseId": "ex_glute_kickback",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Polea · Tobillo"
+            },
+            {
+              "exerciseId": "ex_standing_calf_raise",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Prensa 45°"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_b_torso",
+      "name": "Torso B · Híbrido y Calistenia",
+      "description": "Semana B · Día 4: mancuernas, dominadas, TRX, halo con kettlebell y bíceps.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 4,
+      "weekCycle": "B",
+      "blocks": [
+        {
+          "id": "block_b_torso",
+          "dayIndex": 1,
+          "name": "Torso B · Híbrido y Calistenia",
+          "blockType": "TORSO",
+          "coverId": "cover_torso",
+          "exercises": [
+            {
+              "exerciseId": "ex_ohp_dumbbell",
+              "sets": 4,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 120,
+              "modifier": "Sentado · Agarre Prono"
+            },
+            {
+              "exerciseId": "ex_pullups",
+              "sets": 3,
+              "repRange": "8-10",
+              "targetRir": 1,
+              "restSeconds": 150,
+              "modifier": "Agarre Neutro"
+            },
+            {
+              "exerciseId": "ex_cable_fly",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Polea Media · Estribos"
+            },
+            {
+              "exerciseId": "ex_trx_inverted_row",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Neutro Rotativo"
+            },
+            {
+              "exerciseId": "ex_lateral_raise_cable",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Muñequera (Cuff)"
+            },
+            {
+              "exerciseId": "ex_kettlebell_halo",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 60,
+              "modifier": "De Pie · Bilateral"
+            },
+            {
+              "exerciseId": "ex_hammer_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Alterno · Agarre Neutro"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "routine_b_legs_hybrid",
+      "name": "Pierna + Híbrido B · Core y Control",
+      "description": "Semana B · Día 5: goblet squat, femoral, ab wheel, plancha y gemelos.",
+      "isActive": false,
+      "isTemplate": true,
+      "isBase": true,
+      "rotationOrder": 5,
+      "weekCycle": "B",
+      "blocks": [
+        {
+          "id": "block_b_legs_hybrid",
+          "dayIndex": 1,
+          "name": "Pierna + Híbrido B · Core y Control",
+          "blockType": "HYBRID",
+          "coverId": "cover_hybrid",
+          "exercises": [
+            {
+              "exerciseId": "ex_kettlebell_goblet_squat",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 90,
+              "modifier": "Talones Elevados"
+            },
+            {
+              "exerciseId": "ex_hip_abduction",
+              "sets": 3,
+              "repRange": "12-15",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Torso Erguido"
+            },
+            {
+              "exerciseId": "ex_seated_leg_curl",
+              "sets": 3,
+              "repRange": "10-12",
+              "targetRir": 1,
+              "restSeconds": 75,
+              "modifier": "Bilateral"
+            },
+            {
+              "exerciseId": "ex_ab_wheel_rollout",
+              "sets": 3,
+              "repRange": "10-15",
+              "targetRir": 1,
+              "restSeconds": 45,
+              "modifier": "De Rodillas"
+            },
+            {
+              "exerciseId": "ex_plank_hold",
+              "sets": 3,
+              "repRange": "45s",
+              "targetRir": 1,
+              "restSeconds": 45,
+              "modifier": "Plancha RKC"
+            },
+            {
+              "exerciseId": "ex_standing_calf_raise",
+              "sets": 4,
+              "repRange": "12-15",
+              "targetRir": 0,
+              "restSeconds": 75,
+              "modifier": "Mancuernas (Bilateral)"
             }
           ]
         }

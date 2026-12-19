@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -26,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.beastmode.gym.ui.theme.BeastOrange
+import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
 import com.beastmode.gym.ui.theme.SurfaceCard
 import com.beastmode.gym.ui.theme.TextSecondary
@@ -52,7 +56,7 @@ fun getDrawableResId(context: Context, name: String?): Int {
 }
 
 /**
- * Renders a drawable by name with an anime dark-mode fallback placeholder if missing.
+ * Renders a drawable by name with configurable alignment and dark-mode fallback placeholder.
  */
 @Composable
 fun BeastDrawableImage(
@@ -60,6 +64,7 @@ fun BeastDrawableImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    alignment: Alignment = Alignment.Center,
     fallbackLabel: String? = null
 ) {
     val context = LocalContext.current
@@ -70,7 +75,8 @@ fun BeastDrawableImage(
             painter = painterResource(id = resId),
             contentDescription = contentDescription,
             modifier = modifier,
-            contentScale = contentScale
+            contentScale = contentScale,
+            alignment = alignment
         )
     } else {
         Box(
@@ -103,4 +109,27 @@ fun BeastDrawableImage(
             }
         }
     }
+}
+
+/**
+ * Standard Visual-First dark vertical scrim ensuring readable text over artwork.
+ */
+@Composable
+fun VisualScrimOverlay(
+    modifier: Modifier = Modifier,
+    topAlpha: Float = 0.08f,
+    midAlpha: Float = 0.72f,
+    bottomAlpha: Float = 0.96f
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0.0f to ObsidianBlack.copy(alpha = topAlpha),
+                    0.48f to Color(0xCC121214).copy(alpha = midAlpha),
+                    1.0f to ObsidianBlack.copy(alpha = bottomAlpha)
+                )
+            )
+    )
 }

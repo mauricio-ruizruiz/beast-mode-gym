@@ -3,6 +3,7 @@ package com.beastmode.gym.ui.screens.workout
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.beastmode.gym.domain.model.ExerciseHistorySessionTable
 import com.beastmode.gym.domain.model.UserSettings
 import com.beastmode.gym.domain.model.WorkoutExercisePlan
 import com.beastmode.gym.domain.model.WorkoutSetInput
@@ -32,14 +33,21 @@ data class WorkoutUiState(
     val routineName: String = "",
     val userSettings: UserSettings? = null,
     val exercises: List<WorkoutExercisePlan> = emptyList(),
+    val exerciseHistoryByExId: Map<String, List<ExerciseHistorySessionTable>> = emptyMap(),
     val elapsedSeconds: Int = 0,
-    val restTimer: RestTimerState = RestTimerState(),
-    val plateCalculatorInitialKg: Double? = null
-)
+    val restTimer: RestTimerState = RestTimerState()
+) {
+    val totalSetsCount: Int
+        get() = exercises.sumOf { it.sets.size }
+
+    val completedSetsCount: Int
+        get() = exercises.sumOf { it.completedSetsCount }
+}
 
 sealed interface WorkoutEvent {
     data object RestTimerFinished : WorkoutEvent
     data object SetCompletedTick : WorkoutEvent
+    data object ExerciseFinishedReturnToSession : WorkoutEvent
     data class WorkoutFinished(val sessionId: Long) : WorkoutEvent
 }
 
@@ -99,6 +107,16 @@ class WorkoutViewModel(
         }
     }
 
+    fun ensureExerciseHistoryLoaded(exerciseId: String) {
+        if (_uiState.value.exerciseHistoryByExId.containsKey(exerciseId)) return
+        viewModelScope.launch {
+            val tables = repository.loadExerciseHistoryTables(exerciseId)
+            _uiState.update {
+                it.copy(exerciseHistoryByExId = it.exerciseHistoryByExId + (exerciseId to tables))
+            }
+        }
+    }
+
     fun selectModifier(planKey: String, modifier: String) {
         _uiState.update { state ->
             state.copy(
@@ -122,6 +140,7 @@ class WorkoutViewModel(
                     }
                 )
             }
+            ensureExerciseHistoryLoaded(newExerciseId)
         }
     }
 
@@ -137,7 +156,7 @@ class WorkoutViewModel(
                         ex.copy(
                             activeUnit = nextUnit,
                             sets = ex.sets.map { s ->
-                                val converted = ((s.weight * factor) * 2.0).let { kotlin.math.round(it) / 2.0 }
+                                val converted = kotlin.math.round((s.weight * factor) * 2.0) / 2.0
                                 s.copy(unit = nextUnit, weight = converted)
                             }
                         )
@@ -223,8 +242,35 @@ class WorkoutViewModel(
             if (_uiState.value.userSettings?.hapticFeedback == true) {
                 _events.tryEmit(WorkoutEvent.SetCompletedTick)
             }
-            if (_uiState.value.userSettings?.autoStartRest == true) {
-                startRestTimer(restSecondsForEx)
+
+            val updatedState = _uiState.value
+            val currentExercise = updatedState.exercises.firstOrNull { it.planKey == planKey }
+            val thisExerciseCompleted = currentExercise != null &&
+                currentExercise.sets.isNotEmpty() &&
+                currentExercise.sets.all { it.isCompleted }
+
+            val entireSessionCompleted = updatedState.exercises.isNotEmpty() &&
+                updatedState.exercises.all { ex -> ex.sets.isNotEmpty() && ex.sets.all { it.isCompleted } }
+
+            when {
+                entireSessionCompleted -> {
+                    // Last set of the entire workout session: do NOT start rest timer, return to SessionHome
+                    skipRestTimer()
+                    _events.tryEmit(WorkoutEvent.ExerciseFinishedReturnToSession)
+                }
+                thisExerciseCompleted -> {
+                    // Last set of this exercise (other exercises still pending): start rest timer & return to SessionHome
+                    if (updatedState.userSettings?.autoStartRest == true) {
+                        startRestTimer(restSecondsForEx)
+                    }
+                    _events.tryEmit(WorkoutEvent.ExerciseFinishedReturnToSession)
+                }
+                else -> {
+                    // More sets left in this exercise: start rest timer normally
+                    if (updatedState.userSettings?.autoStartRest == true) {
+                        startRestTimer(restSecondsForEx)
+                    }
+                }
             }
         }
     }
@@ -247,6 +293,23 @@ class WorkoutViewModel(
                             isCompleted = false
                         )
                         ex.copy(sets = ex.sets + newSet)
+                    }
+                }
+            )
+        }
+    }
+
+    fun removeSet(planKey: String, setNumber: Int) {
+        _uiState.update { state ->
+            state.copy(
+                exercises = state.exercises.map { ex ->
+                    if (ex.planKey != planKey || ex.sets.size <= 1) {
+                        ex
+                    } else {
+                        val remaining = ex.sets
+                            .filter { it.setNumber != setNumber }
+                            .mapIndexed { idx, s -> s.copy(setNumber = idx + 1) }
+                        ex.copy(sets = remaining)
                     }
                 }
             )
@@ -287,9 +350,7 @@ class WorkoutViewModel(
                     }
                 }
                 if (finishedNow) {
-                    if (_uiState.value.userSettings?.hapticFeedback == true) {
-                        _events.tryEmit(WorkoutEvent.RestTimerFinished)
-                    }
+                    _events.tryEmit(WorkoutEvent.RestTimerFinished)
                     break
                 }
             }
@@ -321,19 +382,6 @@ class WorkoutViewModel(
                 )
             )
         }
-    }
-
-    fun openPlateCalculator(weightInExerciseUnit: Double, unit: String) {
-        val weightKg = if (unit.equals("LBS", ignoreCase = true)) {
-            weightInExerciseUnit * LBS_TO_KG
-        } else {
-            weightInExerciseUnit
-        }
-        _uiState.update { it.copy(plateCalculatorInitialKg = weightKg.coerceAtLeast(20.0)) }
-    }
-
-    fun closePlateCalculator() {
-        _uiState.update { it.copy(plateCalculatorInitialKg = null) }
     }
 
     fun finishWorkout() {

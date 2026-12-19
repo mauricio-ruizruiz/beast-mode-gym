@@ -14,5 +14,8 @@ data class WorkoutSessionEntity(
     val durationSeconds: Int,
     val totalVolumeKg: Double,
     val completedSetsCount: Int,
-    val completionCoverId: String
+    val completionCoverId: String,
+    val prCount: Int = 0,
+    val achievements: List<String> = emptyList(),
+    val isDevSample: Boolean = false
 )

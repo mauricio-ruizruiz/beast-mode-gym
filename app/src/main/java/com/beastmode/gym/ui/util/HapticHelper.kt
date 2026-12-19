@@ -1,15 +1,26 @@
 package com.beastmode.gym.ui.util
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * Safely triggers haptic pulses for rest timer completion and set completion.
+ * Safely triggers haptic pulses and notification tones for rest timer and set completion.
  */
 object HapticHelper {
+
+    fun notifyRestFinished(context: Context, hapticEnabled: Boolean, soundEnabled: Boolean) {
+        if (hapticEnabled) {
+            vibrateRestFinished(context)
+        }
+        if (soundEnabled) {
+            playCompletionBeep()
+        }
+    }
 
     fun vibrateRestFinished(context: Context) {
         runCatching {
@@ -26,8 +37,15 @@ object HapticHelper {
             val vibrator = obtainVibrator(context) ?: return
             if (!vibrator.hasVibrator()) return
             vibrator.vibrate(
-                VibrationEffect.createOneShot(40L, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(35L, VibrationEffect.DEFAULT_AMPLITUDE)
             )
+        }
+    }
+
+    private fun playCompletionBeep() {
+        runCatching {
+            val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
+            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 280)
         }
     }
 

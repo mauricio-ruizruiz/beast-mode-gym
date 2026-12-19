@@ -3,6 +3,7 @@ package com.beastmode.gym
 import android.app.Application
 import com.beastmode.gym.data.local.BeastModeDatabase
 import com.beastmode.gym.data.local.seed.DatabaseSeeder
+import com.beastmode.gym.data.local.seed.DevDataSeeder
 import com.beastmode.gym.data.repository.BeastModeRepositoryImpl
 import com.beastmode.gym.domain.repository.BeastModeRepository
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +21,8 @@ class BeastModeApp : Application() {
 
     val repository: BeastModeRepository by lazy {
         val seeder = DatabaseSeeder(this, database)
-        BeastModeRepositoryImpl(database, seeder)
+        val devSeeder = DevDataSeeder(this, database)
+        BeastModeRepositoryImpl(database, seeder, devSeeder)
     }
 
     override fun onCreate() {

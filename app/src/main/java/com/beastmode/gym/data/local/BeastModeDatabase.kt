@@ -30,7 +30,7 @@ import com.beastmode.gym.data.local.entity.WorkoutSessionEntity
         WorkoutSessionEntity::class,
         SetLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -47,7 +47,10 @@ abstract class BeastModeDatabase : RoomDatabase() {
                     context.applicationContext,
                     BeastModeDatabase::class.java,
                     "beast_mode_gym.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
