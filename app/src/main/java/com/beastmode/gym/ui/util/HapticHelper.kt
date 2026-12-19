@@ -9,7 +9,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * Safely triggers haptic pulses and notification tones for rest timer and set completion.
+ * Safely triggers haptic pulses and notification tones for rest timer, set completion, and exercise completion.
  */
 object HapticHelper {
 
@@ -19,6 +19,16 @@ object HapticHelper {
         }
         if (soundEnabled) {
             playCompletionBeep()
+        }
+    }
+
+    fun vibrateExerciseCompleted(context: Context) {
+        runCatching {
+            val vibrator = obtainVibrator(context) ?: return
+            if (!vibrator.hasVibrator()) return
+            val timings = longArrayOf(0L, 90L, 55L, 140L)
+            val amplitudes = intArrayOf(0, 200, 0, 255)
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
         }
     }
 

@@ -27,13 +27,13 @@ import java.util.Locale
 
 enum class RestDayType(
     val coverDrawable: String,
-    val shortLabel: String,
+    val label: String,
     val title: String,
     val subtitle: String
 ) {
     RECOVERY(
         "cover_rest_recovery",
-        "Recovery",
+        "Descanso",
         "Recovery · Descanso Total",
         "Sueño profundo, hidratación y supercompensación muscular."
     ),
@@ -59,10 +59,10 @@ enum class RestDayType(
 
 data class WeeklyArenaSlot(
     val dayIndex: Int, // 0..6 (Lun..Dom)
-    val calendarDateLabel: String, // e.g., "Vie 18 Dic"
+    val calendarDateLabel: String,
     val isToday: Boolean,
     val isRestDay: Boolean,
-    val restType: RestDayType = RestDayType.RECOVERY,
+    val savedRestType: RestDayType = RestDayType.RECOVERY,
     val displayedRoutine: RoutineCardModel? = null,
     val completionDetail: FinishedWorkoutDetail? = null
 )
@@ -70,6 +70,7 @@ data class WeeklyArenaSlot(
 data class HomeUiState(
     val isLoading: Boolean = true,
     val userSettings: UserSettings? = null,
+    val activeWeekCycle: String = "A",
     val gyms: List<GymModel> = emptyList(),
     val weeklySlots: List<WeeklyArenaSlot> = emptyList(),
     val allRoutines: List<RoutineCardModel> = emptyList(),
@@ -81,9 +82,6 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val slotRoutineOverrides = MutableStateFlow<Map<Int, String>>(emptyMap())
-    private val slotRestTypes = MutableStateFlow<Map<Int, RestDayType>>(
-        mapOf(3 to RestDayType.RECOVERY, 6 to RestDayType.MOBILITY)
-    )
 
     private val _editingSession = MutableStateFlow<CompletedSessionWithSets?>(null)
     val editingSession: StateFlow<CompletedSessionWithSets?> = _editingSession.asStateFlow()
@@ -99,9 +97,17 @@ class HomeViewModel(
         repository.observeGyms(),
         repository.observeRoutines(),
         repository.observeCompletionsByEpochDay(),
-        combine(slotRoutineOverrides, slotRestTypes) { r, t -> r to t }
-    ) { settings, gyms, routines, completionsByDay, (overrides, restMap) ->
-        val baseRoutines = routines.filter { it.isBase }.sortedBy { it.rotationOrder }
+        combine(
+            slotRoutineOverrides,
+            repository.observeSavedRestModalities(),
+            repository.observeActiveWeekCycle()
+        ) { ov, restSaved, cycle -> Triple(ov, restSaved, cycle) }
+    ) { settings, gyms, routines, completionsByDay, (overrides, savedRestMap, weekCycle) ->
+        val cycleBaseRoutines = routines
+            .filter { it.isBase && (it.weekCycle == weekCycle || (weekCycle == "A" && it.weekCycle == null)) }
+            .sortedBy { it.rotationOrder }
+            .ifEmpty { routines.filter { it.isBase }.sortedBy { it.rotationOrder } }
+
         val routineById = routines.associateBy { it.id }
 
         val zone = ZoneId.systemDefault()
@@ -111,12 +117,11 @@ class HomeViewModel(
 
         val dateFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.forLanguageTag("es"))
 
-        // Map 7 days (0..6) to 5 PPLUL base indices + 2 null rest slots based on weeklyPattern
-        val patternMap: List<Int?> = when (settings?.weeklyPattern) {
-            "5-2" -> listOf(0, 1, 2, 3, 4, null, null)
-            "2-1-2-2" -> listOf(0, 1, null, 2, 3, null, 4)
-            "3-1-3" -> listOf(0, 1, 2, null, 3, 4, null)
-            else -> listOf(0, 1, 2, null, 3, 4, null) // Default 3-1-2-1
+        // Only 3-1-2-1 and 2-1-3-1 are supported in v4
+        val patternMap: List<Int?> = if (settings?.weeklyPattern == "2-1-3-1") {
+            listOf(0, 1, null, 2, 3, 4, null)
+        } else {
+            listOf(0, 1, 2, null, 3, 4, null) // 3-1-2-1
         }
 
         val slots = (0..6).map { dayIdx ->
@@ -129,25 +134,31 @@ class HomeViewModel(
             val baseSlotIdx = patternMap.getOrNull(dayIdx)
             val overrideId = overrides[dayIdx]
 
+            val defaultRest = if (dayIdx == 6) RestDayType.MOBILITY else RestDayType.RECOVERY
+            val savedRest = savedRestMap[dayIdx]?.let { key ->
+                RestDayType.entries.firstOrNull { it.name == key }
+            } ?: defaultRest
+
             if (baseSlotIdx == null && overrideId == null) {
                 WeeklyArenaSlot(
                     dayIndex = dayIdx,
                     calendarDateLabel = formattedDate,
                     isToday = dayIdx == todayIdx,
                     isRestDay = completion == null,
-                    restType = restMap[dayIdx] ?: RestDayType.RECOVERY,
+                    savedRestType = savedRest,
                     displayedRoutine = null,
                     completionDetail = completion
                 )
             } else {
-                val fallbackRoutine = baseSlotIdx?.let { baseRoutines.getOrNull(it) }
-                    ?: baseRoutines.firstOrNull()
+                val fallbackRoutine = baseSlotIdx?.let { cycleBaseRoutines.getOrNull(it) }
+                    ?: cycleBaseRoutines.firstOrNull()
                 val displayed = overrideId?.let { routineById[it] } ?: fallbackRoutine
                 WeeklyArenaSlot(
                     dayIndex = dayIdx,
                     calendarDateLabel = formattedDate,
                     isToday = dayIdx == todayIdx,
                     isRestDay = false,
+                    savedRestType = savedRest,
                     displayedRoutine = displayed,
                     completionDetail = completion
                 )
@@ -157,6 +168,7 @@ class HomeViewModel(
         HomeUiState(
             isLoading = routines.isEmpty() && settings == null,
             userSettings = settings,
+            activeWeekCycle = weekCycle,
             gyms = gyms,
             weeklySlots = slots,
             allRoutines = routines,
@@ -168,12 +180,21 @@ class HomeViewModel(
         initialValue = HomeUiState()
     )
 
+    fun toggleWeekCycle() {
+        val next = if (uiState.value.activeWeekCycle == "A") "B" else "A"
+        viewModelScope.launch {
+            repository.setActiveWeekCycle(next)
+        }
+    }
+
     fun overrideSlotRoutine(dayIndex: Int, chosenRoutineId: String) {
         slotRoutineOverrides.update { it + (dayIndex to chosenRoutineId) }
     }
 
-    fun selectRestType(dayIndex: Int, type: RestDayType) {
-        slotRestTypes.update { it + (dayIndex to type) }
+    fun confirmRestDayModality(dayIndex: Int, type: RestDayType) {
+        viewModelScope.launch {
+            repository.saveRestDayModality(dayIndex, type.name)
+        }
     }
 
     fun selectActiveGym(gymId: String) {

@@ -18,7 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Populates Room from assets/beastmode_seed.json on first launch or whenever the database is empty.
+ * Populates Room from assets/beastmode_seed.json (schemaVersion 5) on first launch or schema upgrade.
  */
 class DatabaseSeeder(
     private val context: Context,
@@ -26,11 +26,15 @@ class DatabaseSeeder(
 ) {
     private val mutex = Mutex()
     private val gson = Gson()
+    private val prefs by lazy {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     suspend fun ensureSeeded() {
         mutex.withLock {
             val dao = database.beastModeDao()
-            if (dao.getRoutineCount() > 0 && dao.getUserProfileOnce() != null) {
+            val lastSeededSchema = prefs.getInt(KEY_SEEDED_SCHEMA, 0)
+            if (dao.getRoutineCount() > 0 && dao.getUserProfileOnce() != null && lastSeededSchema >= CURRENT_SEED_SCHEMA) {
                 return
             }
 
@@ -41,26 +45,28 @@ class DatabaseSeeder(
             }
 
             database.withTransaction {
-                val u = seed.defaultUser
-                dao.insertUserProfile(
-                    UserProfileEntity(
-                        id = 1,
-                        name = u.name,
-                        bodyWeight = u.bodyWeight,
-                        preferredUnit = u.preferredUnit,
-                        focus = u.focus,
-                        kgIncrement = u.kgIncrement,
-                        lbsIncrement = u.lbsIncrement,
-                        autoStartRest = u.autoStartRest,
-                        hapticFeedback = u.hapticFeedback,
-                        keepScreenOn = u.keepScreenOn,
-                        showRir = u.showRir,
-                        defaultRestSeconds = u.defaultRestSeconds,
-                        quickExerciseUnitSwitch = u.quickExerciseUnitSwitch,
-                        weeklyPattern = u.weeklyPattern,
-                        activeGymId = u.activeGymId
+                if (dao.getUserProfileOnce() == null) {
+                    val u = seed.defaultUser
+                    dao.insertUserProfile(
+                        UserProfileEntity(
+                            id = 1,
+                            name = u.name,
+                            bodyWeight = u.bodyWeight,
+                            preferredUnit = u.preferredUnit,
+                            focus = u.focus,
+                            kgIncrement = u.kgIncrement,
+                            lbsIncrement = u.lbsIncrement,
+                            autoStartRest = u.autoStartRest,
+                            hapticFeedback = u.hapticFeedback,
+                            keepScreenOn = u.keepScreenOn,
+                            showRir = u.showRir,
+                            defaultRestSeconds = u.defaultRestSeconds,
+                            quickExerciseUnitSwitch = true,
+                            weeklyPattern = u.weeklyPattern,
+                            activeGymId = u.activeGymId
+                        )
                     )
-                )
+                }
 
                 val allCovers = seed.covers.map {
                     CoverEntity(
@@ -90,15 +96,17 @@ class DatabaseSeeder(
                     }
                 )
 
-                dao.insertGyms(
-                    seed.gyms.map {
-                        GymEntity(
-                            id = it.id,
-                            name = it.name,
-                            availableEquipment = it.availableEquipment
-                        )
-                    }
-                )
+                if (dao.getAllGymsOnce().isEmpty()) {
+                    dao.insertGyms(
+                        seed.gyms.map {
+                            GymEntity(
+                                id = it.id,
+                                name = it.name,
+                                availableEquipment = it.availableEquipment
+                            )
+                        }
+                    )
+                }
 
                 dao.insertExercises(
                     seed.exercises.map {
@@ -129,7 +137,8 @@ class DatabaseSeeder(
                             isActive = it.isActive,
                             isTemplate = it.isTemplate,
                             isBase = it.isBase,
-                            rotationOrder = it.rotationOrder
+                            rotationOrder = it.rotationOrder,
+                            weekCycle = it.weekCycle
                         )
                     }
                 )
@@ -149,6 +158,7 @@ class DatabaseSeeder(
                                 coverId = block.coverId
                             )
                         )
+                        dao.deleteRoutineExercisesForBlock(block.id)
                         block.exercises.forEachIndexed { index, ex ->
                             routineExercises.add(
                                 RoutineExerciseEntity(
@@ -169,10 +179,15 @@ class DatabaseSeeder(
                 dao.insertRoutineBlocks(blocks)
                 dao.insertRoutineExercises(routineExercises)
             }
+
+            prefs.edit().putInt(KEY_SEEDED_SCHEMA, seed.schemaVersion).apply()
         }
     }
 
     companion object {
         private const val SEED_ASSET_NAME = "beastmode_seed.json"
+        private const val PREFS_NAME = "beastmode_seed_prefs"
+        private const val KEY_SEEDED_SCHEMA = "seeded_schema_version"
+        private const val CURRENT_SEED_SCHEMA = 5
     }
 }

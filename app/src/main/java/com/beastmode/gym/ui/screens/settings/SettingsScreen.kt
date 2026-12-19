@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -62,18 +63,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.BuildConfig
 import com.beastmode.gym.domain.model.EquipmentItemModel
-import com.beastmode.gym.ui.components.BeastNumericFieldBox
+import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.components.BeastNumericKeypadSheet
+import com.beastmode.gym.ui.components.BeastTopBar
 import com.beastmode.gym.ui.components.KeypadRequest
 import com.beastmode.gym.ui.components.NumericKeypadMode
 import com.beastmode.gym.ui.components.formatNumericDisplay
@@ -81,7 +82,6 @@ import com.beastmode.gym.ui.theme.BeastAmber
 import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
-import com.beastmode.gym.ui.theme.SuccessGreen
 import com.beastmode.gym.ui.theme.SurfaceCard
 import com.beastmode.gym.ui.theme.SurfaceElevated
 import com.beastmode.gym.ui.theme.TextPrimary
@@ -107,6 +107,7 @@ fun SettingsScreen(
 
     var showEquipmentSheet by remember { mutableStateOf(false) }
     var showNewGymDialog by remember { mutableStateOf(false) }
+    var showRenameGymDialog by remember { mutableStateOf(false) }
     var activeKeypadTarget by remember { mutableStateOf<SettingsNumTarget?>(null) }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
 
@@ -154,7 +155,6 @@ fun SettingsScreen(
         }
     }
 
-    // Custom Numeric Keypad for numeric settings
     if (activeKeypadTarget != null && settings != null) {
         val target = activeKeypadTarget!!
         val req = when (target) {
@@ -214,6 +214,7 @@ fun SettingsScreen(
                     onValueChange = { newGymName = it },
                     label = { Text("Nombre del gimnasio") },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = BeastOrange,
                         unfocusedBorderColor = SubtleBorder,
@@ -238,7 +239,44 @@ fun SettingsScreen(
         )
     }
 
-    // Visual 1:1 Equipment Catalog Grid Sheet for the Active Gym
+    if (showRenameGymDialog && settings != null) {
+        var editedName by remember(settings.activeGymName) { mutableStateOf(settings.activeGymName) }
+        AlertDialog(
+            onDismissRequest = { showRenameGymDialog = false },
+            containerColor = SurfaceCard,
+            titleContentColor = TextPrimary,
+            title = { Text("Renombrar Gimnasio") },
+            text = {
+                OutlinedTextField(
+                    value = editedName,
+                    onValueChange = { editedName = it },
+                    label = { Text("Nombre del gimnasio") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BeastOrange,
+                        unfocusedBorderColor = SubtleBorder,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.renameActiveGym(editedName)
+                    showRenameGymDialog = false
+                }) {
+                    Text("Guardar", color = BeastOrange, fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameGymDialog = false }) {
+                    Text("Cancelar", color = TextSecondary)
+                }
+            }
+        )
+    }
+
     if (showEquipmentSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -257,184 +295,79 @@ fun SettingsScreen(
         }
     }
 
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBlack),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(ObsidianBlack)
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "AJUSTES",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = "Gimnasio, rotación, unidades, descanso y respaldos",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-            }
-        }
+        // Unified 64.dp Top Bar
+        BeastTopBar(
+            title = "AJUSTES",
+            subtitle = "Gimnasio, rotación, unidades y respaldos"
+        )
 
-        // 1. Gimnasios y Equipo Disponible (1:1 visual preview + full grid button)
-        item {
-            SettingsCardSection(title = "GIMNASIOS Y EQUIPO DISPONIBLE") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    state.gyms.forEach { gym ->
-                        val selected = gym.id == settings?.activeGymId
-                        FilterChip(
-                            selected = selected,
-                            onClick = { viewModel.selectActiveGym(gym.id) },
-                            label = { Text("${gym.name} (${gym.availableEquipment.size})") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BeastOrange,
-                                selectedLabelColor = ObsidianBlack,
-                                containerColor = SurfaceElevated,
-                                labelColor = TextPrimary
-                            )
-                        )
-                    }
-                    FilterChip(
-                        selected = false,
-                        onClick = { showNewGymDialog = true },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = BeastAmber,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = { Text("Nuevo Gym") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = SurfaceElevated,
-                            labelColor = BeastAmber
-                        )
-                    )
-                }
-
-                // 1:1 Horizontal Visual Preview of equipment in active gym
-                val availableItems = state.equipmentCatalog.filter { it.isAvailableInActiveGym }
-                if (availableItems.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(availableItems.take(10), key = { it.id }) { item ->
-                            Box(
-                                modifier = Modifier
-                                    .size(74.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { showEquipmentSheet = true }
-                            ) {
-                                BeastDrawableImage(
-                                    drawableName = item.drawable,
-                                    contentDescription = item.name,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(Color.Transparent, ObsidianBlack.copy(alpha = 0.85f))
-                                            )
-                                        )
-                                )
-                                Text(
-                                    text = item.name,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(5.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = { showEquipmentSheet = true },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BeastOrange,
-                        contentColor = ObsidianBlack
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FitnessCenter,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "CONFIGURAR EQUIPO 1:1 (${availableItems.size}/${state.equipmentCatalog.size})",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            }
-        }
-
-        // 2. Rotación Semanal
-        item {
-            SettingsCardSection(title = "ROTACIÓN SEMANAL (PATRÓN)") {
-                Text(
-                    text = "Define tu cadencia entrenamiento-descanso para PPLUL:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("3-1-2-1", "5-2", "2-1-2-2", "3-1-3").forEach { pattern ->
-                        val selected = settings?.weeklyPattern == pattern
-                        FilterChip(
-                            selected = selected,
-                            onClick = { viewModel.updateWeeklyPattern(pattern) },
-                            label = { Text(pattern) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BeastOrange,
-                                selectedLabelColor = ObsidianBlack,
-                                containerColor = SurfaceElevated,
-                                labelColor = TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Unidades y Carga
-        if (settings != null) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            // 1. Gimnasios (NO equipment thumbnails here; includes rename option + configure button)
             item {
-                SettingsCardSection(title = "UNIDADES Y CARGA") {
+                BorderlessSection(title = "GIMNASIOS") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Unidad principal", color = TextPrimary, style = MaterialTheme.typography.titleSmall)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = settings?.activeGymName ?: "Mi Gimnasio",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Black
+                            )
+                            val availableCount = state.equipmentCatalog.count { it.isAvailableInActiveGym }
+                            Text(
+                                text = "$availableCount de ${state.equipmentCatalog.size} implementos activos",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
+
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("KG", "LBS").forEach { u ->
+                            BeastCircleIconButton(
+                                icon = Icons.Default.Edit,
+                                contentDescription = "Editar nombre del gimnasio",
+                                containerColor = SurfaceCard,
+                                tint = BeastOrange,
+                                onClick = { showRenameGymDialog = true }
+                            )
+                            BeastCircleIconButton(
+                                icon = Icons.Default.Add,
+                                contentDescription = "Crear nuevo gimnasio",
+                                containerColor = SurfaceCard,
+                                tint = TextPrimary,
+                                onClick = { showNewGymDialog = true }
+                            )
+                        }
+                    }
+
+                    if (state.gyms.size > 1) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            state.gyms.forEach { gym ->
+                                val selected = gym.id == settings?.activeGymId
                                 FilterChip(
-                                    selected = settings.preferredUnit == u,
-                                    onClick = { viewModel.updatePreferredUnit(u) },
-                                    label = { Text(u, fontWeight = FontWeight.Bold) },
+                                    selected = selected,
+                                    onClick = { viewModel.selectActiveGym(gym.id) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    label = { Text(gym.name) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = BeastOrange,
                                         selectedLabelColor = ObsidianBlack,
-                                        containerColor = SurfaceElevated,
+                                        containerColor = SurfaceCard,
                                         labelColor = TextPrimary
                                     )
                                 )
@@ -442,238 +375,331 @@ fun SettingsScreen(
                         }
                     }
 
+                    val availableCount = state.equipmentCatalog.count { it.isAvailableInActiveGym }
+                    Button(
+                        onClick = { showEquipmentSheet = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BeastOrange,
+                            contentColor = ObsidianBlack
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FitnessCenter,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Configurar equipo ($availableCount/${state.equipmentCatalog.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+            }
+
+            // 2. Rotación Semanal (ONLY 3-1-2-1 and 2-1-3-1)
+            item {
+                BorderlessSection(title = "ROTACIÓN SEMANAL") {
+                    Text(
+                        text = "Ciclo semanal de 5 entrenamientos PPLUL y 2 días de descanso:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Peso corporal", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                            BeastNumericFieldBox(
-                                valueText = formatNumericDisplay(settings.bodyWeight),
-                                suffix = settings.preferredUnit.lowercase(),
-                                onClick = { activeKeypadTarget = SettingsNumTarget.BODY_WEIGHT },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Salto KG", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                            BeastNumericFieldBox(
-                                valueText = formatNumericDisplay(settings.kgIncrement),
-                                suffix = "kg",
-                                onClick = { activeKeypadTarget = SettingsNumTarget.KG_INCREMENT },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Salto LBS", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                            BeastNumericFieldBox(
-                                valueText = formatNumericDisplay(settings.lbsIncrement),
-                                suffix = "lbs",
-                                onClick = { activeKeypadTarget = SettingsNumTarget.LBS_INCREMENT },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-
-                    SettingsSwitchRow(
-                        title = "Cambio rápido KG / LBS por ejercicio",
-                        subtitle = "Muestra botón de unidad en la pantalla de serie",
-                        checked = settings.quickExerciseUnitSwitch,
-                        onCheckedChange = { viewModel.updateQuickUnitSwitch(it) }
-                    )
-                    SettingsSwitchRow(
-                        title = "Mostrar indicador RIR objetivo",
-                        subtitle = "Muestra y permite ajustar RIR en cada ejercicio",
-                        checked = settings.showRir,
-                        onCheckedChange = { viewModel.updateShowRir(it) }
-                    )
-                }
-            }
-
-            // 4. Tiempos de Descanso
-            item {
-                SettingsCardSection(title = "TIEMPOS DE DESCANSO") {
-                    SettingsSwitchRow(
-                        title = "Auto-iniciar descanso al completar serie",
-                        subtitle = "Arranca el cronómetro automáticamente al marcar OK",
-                        checked = settings.autoStartRest,
-                        onCheckedChange = { viewModel.updateAutoStartRest(it) }
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Descanso base predeterminado",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TextPrimary
-                        )
-                        BeastNumericFieldBox(
-                            valueText = "${settings.defaultRestSeconds}",
-                            suffix = "seg",
-                            onClick = { activeKeypadTarget = SettingsNumTarget.DEFAULT_REST },
-                            modifier = Modifier.width(110.dp)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(60, 90, 120, 180).forEach { sec ->
-                            FilterChip(
-                                selected = settings.defaultRestSeconds == sec,
-                                onClick = { viewModel.updateDefaultRestSeconds(sec) },
-                                label = { Text("${sec}s") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = BeastOrange,
-                                    selectedLabelColor = ObsidianBlack,
-                                    containerColor = SurfaceElevated,
-                                    labelColor = TextPrimary
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 5. Vibración y Sonidos + 6. Pantalla y Reposo
-            item {
-                SettingsCardSection(title = "VIBRACIÓN, SONIDOS Y PANTALLA") {
-                    SettingsSwitchRow(
-                        title = "Vibración háptica",
-                        subtitle = "Pulsos táctiles en teclado Beast, series y fin de descanso",
-                        checked = settings.hapticFeedback,
-                        onCheckedChange = { viewModel.updateHapticFeedback(it) }
-                    )
-                    SettingsSwitchRow(
-                        title = "Sonido al finalizar descanso",
-                        subtitle = "Tono corto de alerta al terminar la cuenta regresiva",
-                        checked = settings.soundEffects,
-                        onCheckedChange = { viewModel.updateSoundEffects(it) }
-                    )
-                    HorizontalDivider(color = SubtleBorder)
-                    SettingsSwitchRow(
-                        title = "Mantener pantalla encendida",
-                        subtitle = "Evita bloqueo durante sesiones activas",
-                        checked = settings.keepScreenOn,
-                        onCheckedChange = { viewModel.updateKeepScreenOn(it) }
-                    )
-
-                    if (settings.keepScreenOn) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                "WHILE_TRAINING" to "Toda la sesión",
-                                "DIM_AFTER_REST" to "Solo en descanso"
-                            ).forEach { (key, label) ->
-                                FilterChip(
-                                    selected = settings.sleepBehavior == key,
-                                    onClick = { viewModel.updateSleepBehavior(key) },
-                                    label = { Text(label) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = BeastOrange,
-                                        selectedLabelColor = ObsidianBlack,
-                                        containerColor = SurfaceElevated,
-                                        labelColor = TextPrimary
-                                    ),
-                                    modifier = Modifier.weight(1f)
-                                )
+                        listOf(
+                            "3-1-2-1" to "3-1-2-1 (Descanso Jue/Dom)",
+                            "2-1-3-1" to "2-1-3-1 (Descanso Mié/Dom)"
+                        ).forEach { (pattern, label) ->
+                            val selected = (settings?.weeklyPattern ?: "3-1-2-1") == pattern
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) BeastOrange else SurfaceCard,
+                                border = BorderStroke(1.dp, if (selected) BeastOrange else SubtleBorder),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                                    .clickable { viewModel.updateWeeklyPattern(pattern) }
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) ObsidianBlack else TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // 7. Respaldos y Datos
-        item {
-            SettingsCardSection(title = "RESPALDOS Y DATOS LOCALES") {
-                Text(
-                    text = "Exporta o restaura tus rutinas, gimnasios e historial en un archivo JSON local.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { viewModel.requestExportBackup() },
-                        border = BorderStroke(1.dp, BeastOrange),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FileDownload,
-                            contentDescription = null,
-                            tint = BeastOrange,
-                            modifier = Modifier.size(18.dp)
+            // 3. Unidades y Carga (clean aligned rows, NO unit-switch/show-RIR toggles)
+            if (settings != null) {
+                item {
+                    BorderlessSection(title = "UNIDADES Y CARGA") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Unidad predeterminada",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextPrimary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("KG", "LBS").forEach { u ->
+                                    val selected = settings.preferredUnit == u
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selected) BeastOrange else SurfaceCard,
+                                        border = BorderStroke(1.dp, if (selected) BeastOrange else SubtleBorder),
+                                        modifier = Modifier
+                                            .height(36.dp)
+                                            .clickable { viewModel.updatePreferredUnit(u) }
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                        ) {
+                                            Text(
+                                                text = u,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = if (selected) ObsidianBlack else TextPrimary,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        AlignedSettingValueRow(
+                            label = "Peso corporal",
+                            valueText = "${formatNumericDisplay(settings.bodyWeight)} ${settings.preferredUnit}",
+                            onClick = { activeKeypadTarget = SettingsNumTarget.BODY_WEIGHT }
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Exportar JSON", color = BeastOrange, fontWeight = FontWeight.Bold)
+                        AlignedSettingValueRow(
+                            label = "Incremento rápido en KG",
+                            valueText = "${formatNumericDisplay(settings.kgIncrement)} kg",
+                            onClick = { activeKeypadTarget = SettingsNumTarget.KG_INCREMENT }
+                        )
+                        AlignedSettingValueRow(
+                            label = "Incremento rápido en LBS",
+                            valueText = "${formatNumericDisplay(settings.lbsIncrement)} lb",
+                            onClick = { activeKeypadTarget = SettingsNumTarget.LBS_INCREMENT }
+                        )
                     }
+                }
 
-                    OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                        border = BorderStroke(1.dp, SubtleBorder),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FileUpload,
-                            contentDescription = null,
-                            tint = TextPrimary,
-                            modifier = Modifier.size(18.dp)
+                // 4. Tiempos de Descanso
+                item {
+                    BorderlessSection(title = "TIEMPOS DE DESCANSO") {
+                        SettingsSwitchRow(
+                            title = "Auto-iniciar descanso al completar serie",
+                            subtitle = "Arranca el temporizador al marcar serie completada",
+                            checked = settings.autoStartRest,
+                            onCheckedChange = { viewModel.updateAutoStartRest(it) }
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Importar JSON", color = TextPrimary, fontWeight = FontWeight.Bold)
+
+                        AlignedSettingValueRow(
+                            label = "Descanso base predeterminado",
+                            valueText = "${settings.defaultRestSeconds} seg",
+                            onClick = { activeKeypadTarget = SettingsNumTarget.DEFAULT_REST }
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(60, 90, 120, 180).forEach { sec ->
+                                val selected = settings.defaultRestSeconds == sec
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) BeastOrange else SurfaceCard,
+                                    border = BorderStroke(1.dp, if (selected) BeastOrange else SubtleBorder),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .clickable { viewModel.updateDefaultRestSeconds(sec) }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = "${sec}s",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (selected) ObsidianBlack else TextPrimary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. Vibración, Sonidos y Pantalla
+                item {
+                    BorderlessSection(title = "VIBRACIÓN, SONIDOS Y PANTALLA") {
+                        SettingsSwitchRow(
+                            title = "Vibración háptica",
+                            subtitle = "Pulsos táctiles en teclado, series y fin de descanso",
+                            checked = settings.hapticFeedback,
+                            onCheckedChange = { viewModel.updateHapticFeedback(it) }
+                        )
+                        SettingsSwitchRow(
+                            title = "Sonido al finalizar descanso",
+                            subtitle = "Alerta sonora corta al terminar la cuenta regresiva",
+                            checked = settings.soundEffects,
+                            onCheckedChange = { viewModel.updateSoundEffects(it) }
+                        )
+                        SettingsSwitchRow(
+                            title = "Mantener pantalla encendida",
+                            subtitle = "Evita suspensión durante sesiones activas",
+                            checked = settings.keepScreenOn,
+                            onCheckedChange = { viewModel.updateKeepScreenOn(it) }
+                        )
+
+                        if (settings.keepScreenOn) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                listOf(
+                                    "WHILE_TRAINING" to "Toda la sesión",
+                                    "DIM_AFTER_REST" to "Solo en descanso"
+                                ).forEach { (key, label) ->
+                                    val selected = settings.sleepBehavior == key
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selected) BeastOrange else SurfaceCard,
+                                        border = BorderStroke(1.dp, if (selected) BeastOrange else SubtleBorder),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(40.dp)
+                                            .clickable { viewModel.updateSleepBehavior(key) }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (selected) ObsidianBlack else TextPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // 8. Hidden Developer Section strictly isolated by BuildConfig.DEBUG
-        if (BuildConfig.DEBUG) {
+            // 6. Respaldos y Datos
             item {
-                SettingsCardSection(title = "DEVELOPER · DATOS DE PRUEBA (DEBUG ONLY)") {
+                BorderlessSection(title = "RESPALDOS Y DATOS LOCALES") {
+                    Text(
+                        text = "Exporta o restaura tus rutinas, gimnasios e historial en formato JSON local.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.BugReport,
-                            contentDescription = null,
-                            tint = BeastAmber
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Simulación de 1 mes PPLUL",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TextPrimary
+                        OutlinedButton(
+                            onClick = { viewModel.requestExportBackup() },
+                            border = BorderStroke(1.dp, BeastOrange),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FileDownload,
+                                contentDescription = null,
+                                tint = BeastOrange,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Text(
-                                text = "${state.devSampleCount} sesiones históricas de prueba activas",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Exportar JSON", color = BeastOrange, fontWeight = FontWeight.Bold)
+                        }
+
+                        OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                            border = BorderStroke(1.dp, SubtleBorder),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FileUpload,
+                                contentDescription = null,
+                                tint = TextPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Importar JSON", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            // 7. Hidden Developer Section strictly isolated by BuildConfig.DEBUG
+            if (BuildConfig.DEBUG) {
+                item {
+                    BorderlessSection(
+                        title = "DEVELOPER · DATOS DE PRUEBA (DEBUG ONLY)",
+                        showBottomDivider = false
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BugReport,
+                                contentDescription = null,
+                                tint = BeastAmber
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Simulación de 1 mes PPLUL (Ciclos A/B)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "${state.devSampleCount} sesiones históricas de prueba activas",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary
+                                )
+                            }
+                            Switch(
+                                checked = state.devSampleCount > 0,
+                                onCheckedChange = { enable -> viewModel.toggleDevSampleData(enable) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = ObsidianBlack,
+                                    checkedTrackColor = BeastOrange,
+                                    uncheckedThumbColor = TextSecondary,
+                                    uncheckedTrackColor = SurfaceElevated
+                                )
                             )
                         }
-                        Switch(
-                            checked = state.devSampleCount > 0,
-                            onCheckedChange = { enable -> viewModel.toggleDevSampleData(enable) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = ObsidianBlack,
-                                checkedTrackColor = BeastOrange,
-                                uncheckedThumbColor = TextSecondary,
-                                uncheckedTrackColor = SurfaceElevated
-                            )
-                        )
                     }
                 }
             }
@@ -682,26 +708,60 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsCardSection(
+private fun BorderlessSection(
     title: String,
+    showBottomDivider: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, SubtleBorder),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = BeastAmber,
+            fontWeight = FontWeight.Black
+        )
+        content()
+        if (showBottomDivider) {
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider(color = SubtleBorder)
+        }
+    }
+}
+
+@Composable
+private fun AlignedSettingValueRow(
+    label: String,
+    valueText: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = SurfaceCard,
+            border = BorderStroke(1.dp, SubtleBorder)
         ) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = BeastAmber
+                text = valueText,
+                style = MaterialTheme.typography.titleSmall,
+                color = BeastOrange,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
             )
-            content()
         }
     }
 }
@@ -725,8 +785,9 @@ private fun SettingsSwitchRow(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = TextPrimary
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextPrimary,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = subtitle,
@@ -794,6 +855,7 @@ private fun GymEquipmentVisualGridModal(
                 FilterChip(
                     selected = selected,
                     onClick = { onSelectCategory(key) },
+                    shape = RoundedCornerShape(10.dp),
                     label = { Text(label) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = BeastOrange,
@@ -814,10 +876,11 @@ private fun GymEquipmentVisualGridModal(
         ) {
             items(filtered, key = { it.id }) { item ->
                 val active = item.isAvailableInActiveGym
+                // Zero green: active items use BeastOrange border & checkmark
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = SurfaceElevated,
-                    border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) SuccessGreen else SubtleBorder),
+                    border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) BeastOrange else SubtleBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
@@ -834,9 +897,9 @@ private fun GymEquipmentVisualGridModal(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        0.0f to ObsidianBlack.copy(alpha = if (active) 0.1f else 0.55f),
-                                        0.55f to Color(0xCC121214),
-                                        1.0f to ObsidianBlack.copy(alpha = 0.96f)
+                                        0.0f to ObsidianBlack.copy(alpha = if (active) 0.08f else 0.55f),
+                                        0.55f to ObsidianBlack.copy(alpha = 0.62f),
+                                        1.0f to ObsidianBlack.copy(alpha = 0.94f)
                                     )
                                 )
                         )
@@ -845,7 +908,7 @@ private fun GymEquipmentVisualGridModal(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Disponible",
-                                tint = SuccessGreen,
+                                tint = BeastOrange,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(8.dp)

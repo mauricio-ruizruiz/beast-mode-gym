@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,7 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.domain.model.RoutineExerciseSummary
+import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.components.BeastNumericKeypadSheet
+import com.beastmode.gym.ui.components.BeastRirSelectorSheet
 import com.beastmode.gym.ui.components.KeypadRequest
 import com.beastmode.gym.ui.components.NumericKeypadMode
 import com.beastmode.gym.ui.theme.BeastAmber
@@ -78,7 +82,6 @@ import com.beastmode.gym.ui.util.BeastDrawableImage
 private enum class RoutineNumField {
     SETS,
     REPS,
-    RIR,
     REST
 }
 
@@ -97,6 +100,8 @@ fun RoutineEditorScreen(
     val state by viewModel.editorState.collectAsStateWithLifecycle()
     var showAddExerciseSheet by remember { mutableStateOf(false) }
     var keypadTarget by remember { mutableStateOf<EditorKeypadTarget?>(null) }
+    var rirTargetExerciseIndex by remember { mutableStateOf<Int?>(null) }
+    var showDeleteRoutineConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(routineId) {
         viewModel.openEditor(routineId)
@@ -108,7 +113,47 @@ fun RoutineEditorScreen(
         }
     }
 
-    // Custom Numeric Keypad for all numeric routine parameters (Sets, Reps, RIR, Rest)
+    if (showDeleteRoutineConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteRoutineConfirm = false },
+            containerColor = SurfaceCard,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("¿Eliminar rutina?") },
+            text = { Text("Esta rutina personalizada se eliminará permanentemente.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteRoutineConfirm = false
+                    viewModel.deleteCurrentCustomRoutine()
+                }) {
+                    Text("Eliminar", color = ErrorRed, fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteRoutineConfirm = false }) {
+                    Text("Cancelar", color = TextPrimary)
+                }
+            }
+        )
+    }
+
+    // Exclusive Tactile RIR Selector (0..5)
+    rirTargetExerciseIndex?.let { exIdx ->
+        val ex = state.exercises.getOrNull(exIdx)
+        if (ex != null) {
+            BeastRirSelectorSheet(
+                setNumber = exIdx + 1,
+                currentRir = ex.targetRir,
+                onSelectRir = { chosen ->
+                    viewModel.updateExerciseRir(exIdx, chosen)
+                    rirTargetExerciseIndex = null
+                },
+                onDismiss = { rirTargetExerciseIndex = null }
+            )
+        }
+    }
+
+    // Custom Numeric Keypad for Sets, Reps, and Rest
     keypadTarget?.let { target ->
         val ex = state.exercises.getOrNull(target.exerciseIndex)
         if (ex != null) {
@@ -125,12 +170,6 @@ fun RoutineEditorScreen(
                     initialValue = ex.repRange.filter(Char::isDigit).take(2).ifBlank { "10" },
                     mode = NumericKeypadMode.REPS
                 )
-                RoutineNumField.RIR -> KeypadRequest(
-                    title = "${ex.name} · RIR",
-                    unitSuffix = "RIR",
-                    initialValue = ex.targetRir.toString(),
-                    mode = NumericKeypadMode.RIR
-                )
                 RoutineNumField.REST -> KeypadRequest(
                     title = "${ex.name} · Descanso",
                     unitSuffix = "SEG",
@@ -146,7 +185,6 @@ fun RoutineEditorScreen(
                     when (target.field) {
                         RoutineNumField.SETS -> viewModel.updateExerciseSets(target.exerciseIndex, intVal)
                         RoutineNumField.REPS -> viewModel.updateExerciseReps(target.exerciseIndex, intVal)
-                        RoutineNumField.RIR -> viewModel.updateExerciseRir(target.exerciseIndex, intVal)
                         RoutineNumField.REST -> viewModel.updateExerciseRest(target.exerciseIndex, intVal)
                     }
                     keypadTarget = null
@@ -192,6 +230,7 @@ fun RoutineEditorScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { categoryFilter = key },
+                            shape = RoundedCornerShape(10.dp),
                             label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = BeastOrange,
@@ -214,7 +253,7 @@ fun RoutineEditorScreen(
                 ) {
                     items(filtered, key = { it.id }) { item ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = SurfaceElevated,
                             border = BorderStroke(1.dp, SubtleBorder),
                             modifier = Modifier
@@ -273,18 +312,21 @@ fun RoutineEditorScreen(
                     modifier = Modifier
                         .statusBarsPadding()
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                        .height(64.dp)
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Volver",
-                                tint = TextPrimary
-                            )
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BeastCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            containerColor = ObsidianBlack,
+                            onClick = onNavigateBack
+                        )
                         Text(
                             text = if (state.routineId == null) "NUEVA RUTINA" else "EDITAR RUTINA",
                             style = MaterialTheme.typography.titleMedium,
@@ -300,15 +342,20 @@ fun RoutineEditorScreen(
                             contentColor = ObsidianBlack
                         ),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.padding(end = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.height(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("GUARDAR", fontWeight = FontWeight.Black)
+                        Text(
+                            text = "GUARDAR",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }
@@ -332,7 +379,7 @@ fun RoutineEditorScreen(
                     items(state.availableCovers, key = { it.id }) { cover ->
                         val selected = cover.id == state.selectedCoverId
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) BeastOrange else SubtleBorder),
                             modifier = Modifier
                                 .width(156.dp)
@@ -350,7 +397,7 @@ fun RoutineEditorScreen(
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                colors = listOf(Color.Transparent, ObsidianBlack.copy(alpha = 0.88f))
+                                                colors = listOf(Color.Transparent, ObsidianBlack.copy(alpha = 0.72f))
                                             )
                                         )
                                 )
@@ -377,6 +424,7 @@ fun RoutineEditorScreen(
                     onValueChange = { viewModel.updateName(it) },
                     label = { Text("Nombre de la rutina") },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = BeastOrange,
                         unfocusedBorderColor = SubtleBorder,
@@ -403,7 +451,7 @@ fun RoutineEditorScreen(
                         color = BeastAmber
                     )
                     Text(
-                        text = "Toca valores para teclado Beast",
+                        text = "Toca valores para editar",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -418,7 +466,8 @@ fun RoutineEditorScreen(
                     onMoveUp = { viewModel.moveExercise(index, -1) },
                     onMoveDown = { viewModel.moveExercise(index, 1) },
                     onRemove = { viewModel.removeExerciseAt(index) },
-                    onEditField = { field -> keypadTarget = EditorKeypadTarget(index, field) }
+                    onEditField = { field -> keypadTarget = EditorKeypadTarget(index, field) },
+                    onEditRir = { rirTargetExerciseIndex = index }
                 )
             }
 
@@ -426,7 +475,7 @@ fun RoutineEditorScreen(
                 OutlinedButton(
                     onClick = { showAddExerciseSheet = true },
                     border = BorderStroke(1.dp, BeastOrange),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(vertical = 14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -444,6 +493,32 @@ fun RoutineEditorScreen(
                     )
                 }
             }
+
+            // Delete option ONLY inside Routine Editor (for non-base custom/extra routines)
+            if (state.routineId != null && !state.isBase) {
+                item {
+                    OutlinedButton(
+                        onClick = { showDeleteRoutineConfirm = true },
+                        border = BorderStroke(1.dp, ErrorRed),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = null,
+                            tint = ErrorRed
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "ELIMINAR RUTINA",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ErrorRed,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -456,7 +531,8 @@ private fun RoutineEditorExerciseCard(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
-    onEditField: (RoutineNumField) -> Unit
+    onEditField: (RoutineNumField) -> Unit,
+    onEditRir: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -535,7 +611,6 @@ private fun RoutineEditorExerciseCard(
                 }
             }
 
-            // Tappable numeric parameter pills (uses BeastNumericKeypadSheet)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -555,7 +630,7 @@ private fun RoutineEditorExerciseCard(
                 NumericParamChip(
                     label = "RIR",
                     value = "${exercise.targetRir}",
-                    onClick = { onEditField(RoutineNumField.RIR) },
+                    onClick = onEditRir,
                     modifier = Modifier.weight(1f)
                 )
                 NumericParamChip(
@@ -577,7 +652,7 @@ private fun NumericParamChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = ObsidianBlack,
         border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier.clickable { onClick() }

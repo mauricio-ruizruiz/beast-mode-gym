@@ -13,6 +13,6 @@ val BeastOrangeDark = Color(0xFFCC5500)
 
 val TextPrimary = Color(0xFFF5F5F7)
 val TextSecondary = Color(0xFFA0A0A8)
+val SilverAccent = Color(0xFFE5E5EA)
 
-val SuccessGreen = Color(0xFF2ECC71)
 val ErrorRed = Color(0xFFE74C3C)

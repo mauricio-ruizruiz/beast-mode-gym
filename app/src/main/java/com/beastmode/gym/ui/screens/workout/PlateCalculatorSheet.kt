@@ -56,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.beastmode.gym.domain.model.BarbellType
 import com.beastmode.gym.domain.model.PlateCalculator
 import com.beastmode.gym.domain.model.PlateCount
+import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.theme.BeastAmber
 import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
@@ -150,14 +151,16 @@ fun FullScreenPlateCalculatorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onDismiss) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Cerrar",
-                                tint = TextPrimary
-                            )
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(start = 6.dp)
+                    ) {
+                        BeastCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Cerrar",
+                            onClick = onDismiss
+                        )
                         Text(
                             text = "CALCULADORA DE DISCOS",
                             style = MaterialTheme.typography.titleMedium,
@@ -472,7 +475,7 @@ fun FullScreenPlateCalculatorDialog(
                         containerColor = BeastOrange,
                         contentColor = ObsidianBlack
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp)
@@ -570,7 +573,7 @@ private fun lbsPlateColor(weightLb: Double): Color {
     return when (weightLb) {
         45.0 -> Color(0xFF2B6CB0)
         35.0 -> Color(0xFFD69E2E)
-        25.0 -> Color(0xFF2F855A)
+        25.0 -> Color(0xFF64748B)
         10.0 -> Color(0xFFE2E8F0)
         5.0 -> Color(0xFFFF6B00)
         else -> Color(0xFFA0AEC0)

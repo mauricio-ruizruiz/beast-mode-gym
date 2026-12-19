@@ -71,6 +71,7 @@ data class SeedRoutineDto(
     val isTemplate: Boolean,
     val isBase: Boolean,
     val rotationOrder: Int,
+    val weekCycle: String? = null,
     val blocks: List<SeedRoutineBlockDto>
 )
 

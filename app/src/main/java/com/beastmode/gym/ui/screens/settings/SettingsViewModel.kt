@@ -76,6 +76,14 @@ class SettingsViewModel(
         }
     }
 
+    fun renameActiveGym(newName: String) {
+        val gymId = uiState.value.settings?.activeGymId ?: return
+        viewModelScope.launch {
+            repository.renameGym(gymId, newName)
+            _events.tryEmit(SettingsMessageEvent.ToastMessage("Nombre de gimnasio actualizado"))
+        }
+    }
+
     fun toggleEquipmentInActiveGym(equipmentId: String) {
         val activeGymId = uiState.value.settings?.activeGymId ?: return
         viewModelScope.launch {
@@ -84,8 +92,9 @@ class SettingsViewModel(
     }
 
     fun updateWeeklyPattern(pattern: String) {
+        val valid = if (pattern == "2-1-3-1") "2-1-3-1" else "3-1-2-1"
         viewModelScope.launch {
-            repository.updateUserSettings { it.copy(weeklyPattern = pattern) }
+            repository.updateUserSettings { it.copy(weeklyPattern = valid) }
         }
     }
 
@@ -113,12 +122,6 @@ class SettingsViewModel(
         }
     }
 
-    fun updateQuickUnitSwitch(enabled: Boolean) {
-        viewModelScope.launch {
-            repository.updateUserSettings { it.copy(quickExerciseUnitSwitch = enabled) }
-        }
-    }
-
     fun updateDefaultRestSeconds(seconds: Int) {
         viewModelScope.launch {
             repository.updateUserSettings { it.copy(defaultRestSeconds = seconds.coerceIn(15, 600)) }
@@ -140,12 +143,6 @@ class SettingsViewModel(
     fun updateSoundEffects(enabled: Boolean) {
         viewModelScope.launch {
             repository.updateUserSettings { it.copy(soundEffects = enabled) }
-        }
-    }
-
-    fun updateShowRir(enabled: Boolean) {
-        viewModelScope.launch {
-            repository.updateUserSettings { it.copy(showRir = enabled) }
         }
     }
 

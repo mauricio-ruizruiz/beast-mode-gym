@@ -1,5 +1,6 @@
 package com.beastmode.gym.data.repository
 
+import android.content.Context
 import androidx.room.withTransaction
 import com.beastmode.gym.data.local.BeastModeDatabase
 import com.beastmode.gym.data.local.backup.BeastModeBackupDto
@@ -39,6 +40,8 @@ import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -52,6 +55,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class BeastModeRepositoryImpl(
+    context: Context,
     private val database: BeastModeDatabase,
     private val seeder: DatabaseSeeder,
     private val devSeeder: DevDataSeeder
@@ -59,6 +63,32 @@ class BeastModeRepositoryImpl(
 
     private val dao = database.beastModeDao()
     private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val uiPrefs = context.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _restModalitiesFlow = MutableStateFlow(loadPersistedRestModalities())
+    private val _activeWeekCycleFlow = MutableStateFlow(uiPrefs.getString(KEY_WEEK_CYCLE, "A") ?: "A")
+
+    private fun loadPersistedRestModalities(): Map<Int, String> {
+        return (0..6).mapNotNull { day ->
+            val saved = uiPrefs.getString("rest_day_$day", null)
+            if (saved != null) day to saved else null
+        }.toMap()
+    }
+
+    override fun observeSavedRestModalities(): Flow<Map<Int, String>> = _restModalitiesFlow.asStateFlow()
+
+    override fun observeActiveWeekCycle(): Flow<String> = _activeWeekCycleFlow.asStateFlow()
+
+    override suspend fun saveRestDayModality(dayIndex: Int, modalityKey: String) {
+        uiPrefs.edit().putString("rest_day_$dayIndex", modalityKey).apply()
+        _restModalitiesFlow.value = loadPersistedRestModalities()
+    }
+
+    override suspend fun setActiveWeekCycle(cycle: String) {
+        val normalized = if (cycle == "B") "B" else "A"
+        uiPrefs.edit().putString(KEY_WEEK_CYCLE, normalized).apply()
+        _activeWeekCycleFlow.value = normalized
+    }
 
     override suspend fun ensureSeeded() {
         seeder.ensureSeeded()
@@ -118,6 +148,7 @@ class BeastModeRepositoryImpl(
                     isActive = routine.isActive,
                     isBase = routine.isBase,
                     rotationOrder = routine.rotationOrder,
+                    weekCycle = routine.weekCycle,
                     blockId = primaryBlock?.id.orEmpty(),
                     blockType = primaryBlock?.blockType ?: "CUSTOM",
                     coverId = primaryBlock?.coverId ?: "cover_fullbody",
@@ -243,7 +274,7 @@ class BeastModeRepositoryImpl(
                     val d = Instant.ofEpochMilli(s.finishedAtMillis).atZone(zone).toLocalDate()
                     !d.isBefore(weekStart) && !d.isAfter(weekEnd)
                 }.sumOf { it.totalVolumeKg }
-                val label = if (weeksBack == 0) "Esta sem" else "Sem -$weeksBack"
+                val label = if (weeksBack == 0) "Actual" else "Sem -$weeksBack"
                 VolumePoint(
                     label = label,
                     volumeKg = vol,
@@ -262,6 +293,10 @@ class BeastModeRepositoryImpl(
                 label to count
             }
 
+            // RIR 0..5 Distribution from real logged sets
+            val countsByRir = completedLogs.groupingBy { it.rir.coerceIn(0, 5) }.eachCount()
+            val rirDistribution = (0..5).map { rir -> rir to (countsByRir[rir] ?: 0) }
+
             var streakWeeks = 0
             for (weeksBack in 0..12) {
                 val weekEnd = today.minusDays((weeksBack * 7).toLong())
@@ -273,7 +308,6 @@ class BeastModeRepositoryImpl(
                 if (active) streakWeeks += 1 else break
             }
 
-            // Build progression for EVERY exercise in catalog
             val sessionById = sessionsAsc.associateBy { it.id }
             val logsByExercise = completedLogs.groupBy { it.exerciseId }
             val priorityIds = listOf(
@@ -314,6 +348,7 @@ class BeastModeRepositoryImpl(
                 ExerciseProgressionModel(
                     exerciseId = ex.id,
                     exerciseName = ex.name,
+                    drawable = ex.drawable,
                     category = ex.category,
                     primaryMuscles = ex.primaryMuscles,
                     trackingType = ex.trackingType,
@@ -339,6 +374,7 @@ class BeastModeRepositoryImpl(
                 totalPrs30d = sessions30d.sumOf { it.prCount },
                 sessionVolumePoints = sessionVolumePoints,
                 weeklyVolumePoints = weeklyVolumePoints,
+                rirDistribution = rirDistribution,
                 weeklyFrequencyCounts = weeklyFrequencyCounts,
                 exerciseProgressions = progressions,
                 history = history
@@ -382,6 +418,7 @@ class BeastModeRepositoryImpl(
             isActive = routine.isActive,
             isBase = routine.isBase,
             rotationOrder = routine.rotationOrder,
+            weekCycle = routine.weekCycle,
             blockId = block?.id.orEmpty(),
             blockType = block?.blockType ?: "CUSTOM",
             coverId = block?.coverId ?: "cover_fullbody",
@@ -415,7 +452,8 @@ class BeastModeRepositoryImpl(
                     isActive = existing?.isActive ?: false,
                     isTemplate = existing?.isTemplate ?: false,
                     isBase = existing?.isBase ?: false,
-                    rotationOrder = nextOrder
+                    rotationOrder = nextOrder,
+                    weekCycle = existing?.weekCycle
                 )
             )
             dao.insertRoutineBlock(
@@ -466,9 +504,9 @@ class BeastModeRepositoryImpl(
                 soundEffects = updated.soundEffects,
                 keepScreenOn = updated.keepScreenOn,
                 sleepBehavior = updated.sleepBehavior,
-                showRir = updated.showRir,
+                showRir = true,
                 defaultRestSeconds = updated.defaultRestSeconds,
-                quickExerciseUnitSwitch = updated.quickExerciseUnitSwitch,
+                quickExerciseUnitSwitch = true,
                 weeklyPattern = updated.weeklyPattern,
                 activeGymId = updated.activeGymId
             )
@@ -495,6 +533,14 @@ class BeastModeRepositoryImpl(
             dao.insertUserProfile(currentProfile.copy(activeGymId = gymId))
         }
         return gymId
+    }
+
+    override suspend fun renameGym(gymId: String, newName: String) {
+        val gym = dao.getGymByIdOnce(gymId) ?: return
+        val trimmed = newName.trim()
+        if (trimmed.isNotEmpty()) {
+            dao.insertGym(gym.copy(name = trimmed))
+        }
     }
 
     override suspend fun toggleGymEquipment(gymId: String, equipmentId: String) {
@@ -580,6 +626,7 @@ class BeastModeRepositoryImpl(
                             unit = l.unit,
                             reps = l.reps,
                             timeSeconds = l.timeSeconds,
+                            rir = l.rir,
                             trackingType = l.trackingType,
                             modifier = l.modifier
                         )
@@ -648,6 +695,7 @@ class BeastModeRepositoryImpl(
                         unit = set.unit,
                         reps = set.reps,
                         timeSeconds = set.timeSeconds,
+                        rir = set.rir.coerceIn(0, 5),
                         targetRir = ex.targetRir,
                         isCompleted = set.isCompleted
                     )
@@ -722,6 +770,7 @@ class BeastModeRepositoryImpl(
                 unit = it.unit,
                 reps = it.reps,
                 timeSeconds = it.timeSeconds,
+                rir = it.rir,
                 targetRir = it.targetRir,
                 isCompleted = it.isCompleted
             )
@@ -757,6 +806,7 @@ class BeastModeRepositoryImpl(
                 unit = s.unit,
                 reps = s.reps,
                 timeSeconds = s.timeSeconds,
+                rir = s.rir.coerceIn(0, 5),
                 targetRir = s.targetRir,
                 isCompleted = s.isCompleted
             )
@@ -865,6 +915,7 @@ class BeastModeRepositoryImpl(
                 unit = preferredUnit,
                 reps = prev?.reps ?: defaultReps,
                 timeSeconds = prev?.timeSeconds ?: defaultTime,
+                rir = (prev?.rir ?: targetRir).coerceIn(0, 5),
                 isCompleted = false
             )
         }
@@ -964,10 +1015,10 @@ class BeastModeRepositoryImpl(
             soundEffects = soundEffects,
             keepScreenOn = keepScreenOn,
             sleepBehavior = sleepBehavior,
-            showRir = showRir,
+            showRir = true,
             defaultRestSeconds = defaultRestSeconds,
-            quickExerciseUnitSwitch = quickExerciseUnitSwitch,
-            weeklyPattern = weeklyPattern,
+            quickExerciseUnitSwitch = true,
+            weeklyPattern = if (weeklyPattern == "2-1-3-1") "2-1-3-1" else "3-1-2-1",
             activeGymId = activeGymId,
             activeGymName = gym?.name ?: "Mi Gimnasio"
         )
@@ -976,6 +1027,8 @@ class BeastModeRepositoryImpl(
     companion object {
         private const val LBS_TO_KG = 0.45359237
         private const val KG_TO_LBS = 2.20462262
+        private const val UI_PREFS_NAME = "beastmode_ui_v4_prefs"
+        private const val KEY_WEEK_CYCLE = "active_week_cycle"
         private val PLATE_LOADED_EQUIPMENT = setOf(
             "eq_olympic_barbell",
             "eq_ez_bar",

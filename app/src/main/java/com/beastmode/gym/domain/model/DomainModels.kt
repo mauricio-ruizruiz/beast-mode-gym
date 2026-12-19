@@ -38,6 +38,7 @@ data class RoutineCardModel(
     val isActive: Boolean,
     val isBase: Boolean,
     val rotationOrder: Int,
+    val weekCycle: String? = null,
     val blockId: String,
     val blockType: String,
     val coverId: String,
@@ -85,6 +86,7 @@ data class WorkoutSetInput(
     val unit: String,
     val reps: Int,
     val timeSeconds: Int,
+    val rir: Int = 1,
     val isCompleted: Boolean
 )
 
@@ -156,6 +158,7 @@ data class LoggedSetDetail(
     val unit: String,
     val reps: Int,
     val timeSeconds: Int,
+    val rir: Int,
     val targetRir: Int,
     val isCompleted: Boolean
 )
@@ -186,6 +189,7 @@ data class ExerciseHistoryRow(
     val unit: String,
     val reps: Int,
     val timeSeconds: Int,
+    val rir: Int,
     val trackingType: String,
     val modifier: String
 )
@@ -213,6 +217,7 @@ data class WeightProgressionPoint(
 data class ExerciseProgressionModel(
     val exerciseId: String,
     val exerciseName: String,
+    val drawable: String,
     val category: String,
     val primaryMuscles: List<String>,
     val trackingType: String,
@@ -228,6 +233,7 @@ data class EvolutionAnalytics(
     val totalPrs30d: Int = 0,
     val sessionVolumePoints: List<VolumePoint> = emptyList(),
     val weeklyVolumePoints: List<VolumePoint> = emptyList(),
+    val rirDistribution: List<Pair<Int, Int>> = (0..5).map { it to 0 },
     val weeklyFrequencyCounts: List<Pair<String, Int>> = emptyList(),
     val exerciseProgressions: List<ExerciseProgressionModel> = emptyList(),
     val history: List<FinishedWorkoutDetail> = emptyList()

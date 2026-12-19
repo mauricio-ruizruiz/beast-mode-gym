@@ -47,7 +47,7 @@ data class WorkoutUiState(
 sealed interface WorkoutEvent {
     data object RestTimerFinished : WorkoutEvent
     data object SetCompletedTick : WorkoutEvent
-    data object ExerciseFinishedReturnToSession : WorkoutEvent
+    data object ExerciseCompletedCelebrateAndReturn : WorkoutEvent
     data class WorkoutFinished(val sessionId: Long) : WorkoutEvent
 }
 
@@ -211,6 +211,21 @@ class WorkoutViewModel(
         }
     }
 
+    fun updateSetRir(planKey: String, setNumber: Int, newRir: Int) {
+        val clamped = newRir.coerceIn(0, 5)
+        _uiState.update { state ->
+            state.copy(
+                exercises = state.exercises.map { ex ->
+                    if (ex.planKey != planKey) ex else ex.copy(
+                        sets = ex.sets.map { s ->
+                            if (s.setNumber == setNumber) s.copy(rir = clamped) else s
+                        }
+                    )
+                }
+            )
+        }
+    }
+
     fun toggleSetCompleted(planKey: String, setNumber: Int) {
         var becameCompleted = false
         var restSecondsForEx = _uiState.value.userSettings?.defaultRestSeconds ?: 90
@@ -239,10 +254,6 @@ class WorkoutViewModel(
         }
 
         if (becameCompleted) {
-            if (_uiState.value.userSettings?.hapticFeedback == true) {
-                _events.tryEmit(WorkoutEvent.SetCompletedTick)
-            }
-
             val updatedState = _uiState.value
             val currentExercise = updatedState.exercises.firstOrNull { it.planKey == planKey }
             val thisExerciseCompleted = currentExercise != null &&
@@ -254,19 +265,19 @@ class WorkoutViewModel(
 
             when {
                 entireSessionCompleted -> {
-                    // Last set of the entire workout session: do NOT start rest timer, return to SessionHome
                     skipRestTimer()
-                    _events.tryEmit(WorkoutEvent.ExerciseFinishedReturnToSession)
+                    _events.tryEmit(WorkoutEvent.ExerciseCompletedCelebrateAndReturn)
                 }
                 thisExerciseCompleted -> {
-                    // Last set of this exercise (other exercises still pending): start rest timer & return to SessionHome
                     if (updatedState.userSettings?.autoStartRest == true) {
                         startRestTimer(restSecondsForEx)
                     }
-                    _events.tryEmit(WorkoutEvent.ExerciseFinishedReturnToSession)
+                    _events.tryEmit(WorkoutEvent.ExerciseCompletedCelebrateAndReturn)
                 }
                 else -> {
-                    // More sets left in this exercise: start rest timer normally
+                    if (updatedState.userSettings?.hapticFeedback == true) {
+                        _events.tryEmit(WorkoutEvent.SetCompletedTick)
+                    }
                     if (updatedState.userSettings?.autoStartRest == true) {
                         startRestTimer(restSecondsForEx)
                     }
@@ -290,6 +301,7 @@ class WorkoutViewModel(
                             unit = ex.activeUnit,
                             reps = last?.reps ?: 10,
                             timeSeconds = last?.timeSeconds ?: 45,
+                            rir = last?.rir ?: ex.targetRir,
                             isCompleted = false
                         )
                         ex.copy(sets = ex.sets + newSet)

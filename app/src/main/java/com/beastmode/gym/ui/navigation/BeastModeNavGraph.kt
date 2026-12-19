@@ -1,22 +1,48 @@
 package com.beastmode.gym.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ListAlt
-import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -44,6 +70,7 @@ import com.beastmode.gym.ui.screens.workout.SessionHomeScreen
 import com.beastmode.gym.ui.screens.workout.WorkoutViewModel
 import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
+import com.beastmode.gym.ui.theme.SubtleBorder
 import com.beastmode.gym.ui.theme.SurfaceCard
 import com.beastmode.gym.ui.theme.TextSecondary
 
@@ -80,8 +107,8 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
     val mainTabs = remember {
         listOf(
             MainTabItem(BeastModeRoutes.HOME, "Arena", Icons.Default.Bolt),
-            MainTabItem(BeastModeRoutes.ROUTINES, "Rutinas", Icons.AutoMirrored.Filled.ListAlt),
-            MainTabItem(BeastModeRoutes.EVOLUTION, "Evolución", Icons.AutoMirrored.Filled.ShowChart),
+            MainTabItem(BeastModeRoutes.ROUTINES, "Rutinas", Icons.Default.FitnessCenter),
+            MainTabItem(BeastModeRoutes.EVOLUTION, "Evolución", Icons.AutoMirrored.Filled.TrendingUp),
             MainTabItem(BeastModeRoutes.SETTINGS, "Ajustes", Icons.Default.Settings)
         )
     }
@@ -92,52 +119,33 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
         containerColor = ObsidianBlack,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = SurfaceCard,
-                    tonalElevation = 0.dp
-                ) {
-                    mainTabs.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.label
-                                )
-                            },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = ObsidianBlack,
-                                selectedTextColor = BeastOrange,
-                                indicatorColor = BeastOrange,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary
-                            )
-                        )
+                BeastBottomNavigationBar(
+                    tabs = mainTabs,
+                    currentRoute = currentRoute,
+                    onSelectTab = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
-                }
+                )
             }
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = BeastModeRoutes.HOME,
+            enterTransition = { fadeIn(animationSpec = tween(220)) },
+            exitTransition = { fadeOut(animationSpec = tween(180)) },
             modifier = Modifier.padding(
                 top = if (showBottomBar) innerPadding.calculateTopPadding() else 0.dp,
                 bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp
             )
         ) {
-            // Tab 1: Entrenar
+            // Tab 1: Arena
             composable(BeastModeRoutes.HOME) {
                 val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(repository))
                 HomeScreen(
@@ -164,7 +172,13 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
 
             composable(
                 route = BeastModeRoutes.ROUTINE_EDITOR,
-                arguments = listOf(navArgument("routineId") { type = NavType.StringType })
+                arguments = listOf(navArgument("routineId") { type = NavType.StringType }),
+                enterTransition = {
+                    fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 8 }
+                },
+                exitTransition = {
+                    fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 8 }
+                }
             ) { entry ->
                 val routineId = entry.arguments?.getString("routineId").orEmpty()
                 val vm: RoutinesViewModel = viewModel(factory = RoutinesViewModel.factory(repository))
@@ -187,11 +201,24 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
                 SettingsScreen(viewModel = vm)
             }
 
-            // Active Workout Nested Graph (Session Home + Exercise Log Screen sharing WorkoutViewModel)
+            // Active Workout Nested Graph with smooth start/close transitions
             navigation(
                 route = BeastModeRoutes.WORKOUT_GRAPH,
                 startDestination = BeastModeRoutes.SESSION_HOME,
-                arguments = listOf(navArgument("routineId") { type = NavType.StringType })
+                arguments = listOf(navArgument("routineId") { type = NavType.StringType }),
+                enterTransition = {
+                    fadeIn(tween(260)) +
+                        scaleIn(initialScale = 0.94f, animationSpec = tween(260)) +
+                        slideInVertically(tween(260)) { it / 10 }
+                },
+                exitTransition = {
+                    fadeOut(tween(200))
+                },
+                popExitTransition = {
+                    fadeOut(tween(220)) +
+                        scaleOut(targetScale = 0.95f, animationSpec = tween(220)) +
+                        slideOutVertically(tween(220)) { it / 10 }
+                }
             ) {
                 composable(BeastModeRoutes.SESSION_HOME) { entry ->
                     val parentEntry = remember(entry) {
@@ -218,7 +245,13 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
 
                 composable(
                     route = BeastModeRoutes.EXERCISE_LOG,
-                    arguments = listOf(navArgument("planKey") { type = NavType.StringType })
+                    arguments = listOf(navArgument("planKey") { type = NavType.StringType }),
+                    enterTransition = {
+                        fadeIn(tween(220)) + scaleIn(initialScale = 0.96f, animationSpec = tween(220))
+                    },
+                    popExitTransition = {
+                        fadeOut(tween(200)) + scaleOut(targetScale = 0.96f, animationSpec = tween(200))
+                    }
                 ) { entry ->
                     val parentEntry = remember(entry) {
                         navController.getBackStackEntry(BeastModeRoutes.WORKOUT_GRAPH)
@@ -242,10 +275,18 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
                 }
             }
 
-            // Finish Screen
+            // Finish Screen with celebration entrance transition
             composable(
                 route = BeastModeRoutes.FINISH,
-                arguments = listOf(navArgument("sessionId") { type = NavType.LongType })
+                arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
+                enterTransition = {
+                    fadeIn(tween(300)) +
+                        scaleIn(initialScale = 0.92f, animationSpec = tween(300)) +
+                        slideInVertically(tween(300)) { it / 8 }
+                },
+                exitTransition = {
+                    fadeOut(tween(220)) + scaleOut(targetScale = 0.96f, animationSpec = tween(220))
+                }
             ) { entry ->
                 val sessionId = entry.arguments?.getLong("sessionId") ?: 0L
                 val vm: FinishViewModel = viewModel(
@@ -259,6 +300,83 @@ fun BeastModeNavGraph(repository: BeastModeRepository) {
                         }
                     }
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Custom 64.dp Bottom Navigation Bar with NO thick pill, displaying a subtle 3.dp top indicator line
+ * and #FF6B00 icon/label on the active tab.
+ */
+@Composable
+private fun BeastBottomNavigationBar(
+    tabs: List<MainTabItem>,
+    currentRoute: String?,
+    onSelectTab: (String) -> Unit
+) {
+    Surface(
+        color = SurfaceCard,
+        tonalElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            HorizontalDivider(color = SubtleBorder, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    val interactionSource = remember { MutableInteractionSource() }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null
+                            ) { onSelectTab(tab.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // Subtle 3.dp top orange indicator line
+                        Box(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                                .background(if (selected) BeastOrange else Color.Transparent)
+                        )
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = if (selected) BeastOrange else TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) BeastOrange else TextSecondary,
+                                fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                }
             }
         }
     }

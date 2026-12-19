@@ -1,8 +1,12 @@
 package com.beastmode.gym.ui.screens.workout
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,15 +16,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,7 +38,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -56,18 +58,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.domain.model.ExerciseHistorySessionTable
 import com.beastmode.gym.domain.model.WorkoutExercisePlan
 import com.beastmode.gym.domain.model.WorkoutSetInput
+import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.components.BeastNumericFieldBox
 import com.beastmode.gym.ui.components.BeastNumericKeypadSheet
+import com.beastmode.gym.ui.components.BeastRirSelectorSheet
 import com.beastmode.gym.ui.components.FullScreenExerciseSwapDialog
 import com.beastmode.gym.ui.components.KeypadRequest
 import com.beastmode.gym.ui.components.NumericKeypadMode
@@ -77,7 +84,6 @@ import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ErrorRed
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
-import com.beastmode.gym.ui.theme.SuccessGreen
 import com.beastmode.gym.ui.theme.SurfaceCard
 import com.beastmode.gym.ui.theme.SurfaceElevated
 import com.beastmode.gym.ui.theme.TextPrimary
@@ -85,10 +91,13 @@ import com.beastmode.gym.ui.theme.TextSecondary
 import com.beastmode.gym.ui.util.BeastDrawableImage
 import com.beastmode.gym.ui.util.HapticHelper
 import com.beastmode.gym.ui.util.KeepScreenOnEffect
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class SetFieldTarget {
     WEIGHT,
@@ -102,15 +111,12 @@ private data class ActiveKeypadTarget(
 )
 
 /**
- * Level 2 of Active Workout (v3):
- * - statusBarsPadding() so hero image stays below system bar
- * - Flex-end layout anchoring set table at the bottom while giving visual priority to ex_* image above
- * - KG/LBS toggle integrated into the PESO column header
- * - Plate Calculator ONLY inside BeastNumericKeypad (and only when exercise.usesPlates == true)
- * - Exercise History view (data tables only, zero images)
- * - Informational RIR tag
- * - Swipe-left (SwipeToDismissBox) to delete sets
- * - Auto-return to SessionHomeScreen on completing last set of exercise
+ * Level 2 of Active Workout (v4):
+ * - All top icon buttons are 40.dp CircleShape aligned on the same horizontal row
+ * - No green anywhere (BeastOrange & TextPrimary over neutral #1C1C1F / #2C2C32)
+ * - No "Meta RIR 1" in top chip; dedicated per-set RIR column opening BeastRirSelectorSheet (0..5)
+ * - KG/LBS toggle always active on PESO column header
+ * - Haptic double-pulse + visual horizontal shake & orange glow before returning on final set
  */
 @Composable
 fun ExerciseLogScreen(
@@ -121,11 +127,16 @@ fun ExerciseLogScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val exercise = state.exercises.firstOrNull { it.planKey == planKey }
 
     var activeTarget by remember { mutableStateOf<ActiveKeypadTarget?>(null) }
+    var activeRirSetNumber by remember { mutableStateOf<Int?>(null) }
     var swapDialogOpen by remember { mutableStateOf(false) }
     var showHistoryTab by remember { mutableStateOf(false) }
+
+    val shakeOffsetPx = remember { Animatable(0f) }
+    val pulseGlowAlpha = remember { Animatable(0f) }
 
     val keepAwake = state.userSettings?.keepScreenOn == true &&
         (state.userSettings?.sleepBehavior != "DIM_AFTER_REST" || state.restTimer.isRunning)
@@ -150,7 +161,32 @@ fun ExerciseLogScreen(
                         HapticHelper.vibrateTick(context)
                     }
                 }
-                WorkoutEvent.ExerciseFinishedReturnToSession -> {
+                WorkoutEvent.ExerciseCompletedCelebrateAndReturn -> {
+                    if (state.userSettings?.hapticFeedback != false) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        HapticHelper.vibrateExerciseCompleted(context)
+                    }
+                    coroutineScope {
+                        launch {
+                            pulseGlowAlpha.snapTo(0.65f)
+                            pulseGlowAlpha.animateTo(0f, animationSpec = tween(durationMillis = 380))
+                        }
+                        launch {
+                            shakeOffsetPx.animateTo(
+                                targetValue = 0f,
+                                animationSpec = keyframes {
+                                    durationMillis = 360
+                                    0f at 0
+                                    (-22f) at 60
+                                    22f at 120
+                                    (-15f) at 180
+                                    15f at 240
+                                    (-7f) at 300
+                                    0f at 360
+                                }
+                            )
+                        }
+                    }
                     onNavigateBack()
                 }
                 is WorkoutEvent.WorkoutFinished -> onNavigateToFinish(event.sessionId)
@@ -172,7 +208,6 @@ fun ExerciseLogScreen(
         return
     }
 
-    // Full-screen Exercise Swap
     if (swapDialogOpen) {
         FullScreenExerciseSwapDialog(
             currentExerciseName = exercise.exerciseName,
@@ -185,7 +220,22 @@ fun ExerciseLogScreen(
         )
     }
 
-    // Custom Numeric Keypad Sheet (with Plate Calculator trigger ONLY when editing weight on plate exercises)
+    // Exclusive Tactile RIR Selector (0..5) — NO numeric or system keyboard
+    activeRirSetNumber?.let { setNum ->
+        val setObj = exercise.sets.firstOrNull { it.setNumber == setNum }
+        BeastRirSelectorSheet(
+            setNumber = setNum,
+            currentRir = setObj?.rir ?: 1,
+            hapticEnabled = state.userSettings?.hapticFeedback ?: true,
+            onSelectRir = { chosenRir ->
+                viewModel.updateSetRir(exercise.planKey, setNum, chosenRir)
+                activeRirSetNumber = null
+            },
+            onDismiss = { activeRirSetNumber = null }
+        )
+    }
+
+    // Custom Numeric Keypad Sheet for Weight / Reps / Time
     activeTarget?.let { target ->
         val setObj = exercise.sets.firstOrNull { it.setNumber == target.setNumber }
         val hasNextSet = target.setNumber < exercise.sets.size
@@ -296,6 +346,14 @@ fun ExerciseLogScreen(
                 .background(ObsidianBlack)
                 .statusBarsPadding()
                 .padding(bottom = innerPadding.calculateBottomPadding())
+                .offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
+                .then(
+                    if (pulseGlowAlpha.value > 0.01f) {
+                        Modifier.border(2.dp, BeastOrange.copy(alpha = pulseGlowAlpha.value))
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             if (showHistoryTab) {
                 ExerciseTabularHistoryView(
@@ -305,10 +363,8 @@ fun ExerciseLogScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Top Visual Hero fills remaining vertical weight so set table anchors at bottom (Flex end)
                 ExerciseVisualHeroFlexTop(
                     exercise = exercise,
-                    showRir = state.userSettings?.showRir != false,
                     onBack = onNavigateBack,
                     onSelectModifier = { mod -> viewModel.selectModifier(exercise.planKey, mod) },
                     onOpenHistory = { showHistoryTab = true },
@@ -318,19 +374,17 @@ fun ExerciseLogScreen(
                         .weight(1f)
                 )
 
-                // Bottom-anchored Set Registration Panel (Flex end)
+                // Bottom-anchored Set Table (Serie | Peso | Reps | RIR | OK)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(ObsidianBlack)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ExerciseSetHeaderRow(
                         trackingType = exercise.trackingType,
                         unit = exercise.activeUnit,
-                        canSwitchUnit = state.userSettings?.quickExerciseUnitSwitch == true &&
-                            exercise.trackingType != "TIME_SECONDS",
                         onToggleUnit = { viewModel.toggleExerciseUnit(exercise.planKey) }
                     )
 
@@ -349,9 +403,11 @@ fun ExerciseLogScreen(
                                 canDelete = exercise.sets.size > 1,
                                 trackingType = exercise.trackingType,
                                 activeField = activeTarget?.takeIf { it.setNumber == set.setNumber }?.field,
+                                isRirHighlighted = activeRirSetNumber == set.setNumber,
                                 onClickWeight = { activeTarget = ActiveKeypadTarget(set.setNumber, SetFieldTarget.WEIGHT) },
                                 onClickReps = { activeTarget = ActiveKeypadTarget(set.setNumber, SetFieldTarget.REPS) },
                                 onClickTime = { activeTarget = ActiveKeypadTarget(set.setNumber, SetFieldTarget.TIME) },
+                                onClickRir = { activeRirSetNumber = set.setNumber },
                                 onToggleComplete = { viewModel.toggleSetCompleted(exercise.planKey, set.setNumber) },
                                 onDeleteSet = { viewModel.removeSet(exercise.planKey, set.setNumber) }
                             )
@@ -361,7 +417,7 @@ fun ExerciseLogScreen(
                     OutlinedButton(
                         onClick = { viewModel.addSet(exercise.planKey) },
                         border = BorderStroke(1.dp, SubtleBorder),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(vertical = 10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -387,7 +443,6 @@ fun ExerciseLogScreen(
 @Composable
 private fun ExerciseVisualHeroFlexTop(
     exercise: WorkoutExercisePlan,
-    showRir: Boolean,
     onBack: () -> Unit,
     onSelectModifier: (String) -> Unit,
     onOpenHistory: () -> Unit,
@@ -404,85 +459,58 @@ private fun ExerciseVisualHeroFlexTop(
             alignment = Alignment.TopCenter,
             modifier = Modifier.fillMaxSize()
         )
+        // Lighter 0.65f scrim so exercise illustrations pop
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to ObsidianBlack.copy(alpha = 0.2f),
+                        0.0f to ObsidianBlack.copy(alpha = 0.14f),
                         0.48f to Color.Transparent,
-                        0.76f to Color(0xCC121214),
+                        0.76f to ObsidianBlack.copy(alpha = 0.65f),
                         1.0f to ObsidianBlack
                     )
                 )
         )
 
-        // Top action icons over image (Back on left; History + Swap on right — NO plate calculator icon here)
+        // All 40.dp CircleShape icon buttons aligned on the exact same horizontal row
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(ObsidianBlack.copy(alpha = 0.76f))
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Mapa de sesión",
-                    tint = TextPrimary
-                )
-            }
+            BeastCircleIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Mapa de sesión",
+                onClick = onBack
+            )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = ObsidianBlack.copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, SubtleBorder),
-                    modifier = Modifier.clickable { onOpenHistory() }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = "Historial de ejercicio",
-                            tint = BeastAmber,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Historial",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextPrimary
-                        )
-                    }
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BeastCircleIconButton(
+                    icon = Icons.Default.History,
+                    contentDescription = "Historial de ejercicio",
+                    tint = BeastAmber,
+                    onClick = onOpenHistory
+                )
 
                 if (exercise.swapOptions.isNotEmpty()) {
-                    IconButton(
-                        onClick = onOpenSwap,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(ObsidianBlack.copy(alpha = 0.78f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SwapHoriz,
-                            contentDescription = "Sustituir ejercicio",
-                            tint = TextPrimary
-                        )
-                    }
+                    BeastCircleIconButton(
+                        icon = Icons.Default.SwapHoriz,
+                        contentDescription = "Sustituir ejercicio",
+                        tint = TextPrimary,
+                        onClick = onOpenSwap
+                    )
                 }
             }
         }
 
-        // Bottom integrated title, muscles, informational RIR tag, and modifier selector
+        // Bottom integrated title, muscles, sets×repRange pill (NO fixed "Meta RIR 1"), and modifier chip
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -509,22 +537,21 @@ private fun ExerciseVisualHeroFlexTop(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(50),
                     color = SurfaceCard.copy(alpha = 0.92f),
                     border = BorderStroke(1.dp, SubtleBorder)
                 ) {
-                    val rirLabel = if (showRir) " · Meta RIR ${exercise.targetRir}" else ""
                     Text(
-                        text = "${exercise.sets.size} × ${exercise.repRange}$rirLabel",
+                        text = "${exercise.sets.size} × ${exercise.repRange}",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextPrimary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
 
                 Box {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(50),
                         color = SurfaceCard.copy(alpha = 0.92f),
                         border = BorderStroke(1.dp, SubtleBorder),
                         modifier = Modifier.clickable(enabled = exercise.compatibleModifiers.size > 1) {
@@ -532,7 +559,7 @@ private fun ExerciseVisualHeroFlexTop(
                         }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -577,21 +604,20 @@ private fun ExerciseVisualHeroFlexTop(
 private fun ExerciseSetHeaderRow(
     trackingType: String,
     unit: String,
-    canSwitchUnit: Boolean,
     onToggleUnit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = "SERIE",
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(42.dp)
+            modifier = Modifier.width(38.dp)
         )
         when (trackingType) {
             "TIME_SECONDS" -> {
@@ -600,64 +626,69 @@ private fun ExerciseSetHeaderRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(2f)
                 )
             }
             "DISTANCE_OR_TIME_LOAD" -> {
                 TappableWeightHeader(
                     baseLabel = "CARGA",
                     unit = unit,
-                    canSwitchUnit = canSwitchUnit,
                     onToggleUnit = onToggleUnit,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1.1f)
                 )
                 Text(
-                    text = "TIEMPO (SEG)",
+                    text = "SEG",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.9f)
                 )
             }
             "BODYWEIGHT_OPTIONAL_LOAD" -> {
                 TappableWeightHeader(
                     baseLabel = "LASTRE",
                     unit = unit,
-                    canSwitchUnit = canSwitchUnit,
                     onToggleUnit = onToggleUnit,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1.1f)
                 )
                 Text(
                     text = "REPS",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.9f)
                 )
             }
             else -> {
                 TappableWeightHeader(
                     baseLabel = "PESO",
                     unit = unit,
-                    canSwitchUnit = canSwitchUnit,
                     onToggleUnit = onToggleUnit,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1.1f)
                 )
                 Text(
                     text = "REPS",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.9f)
                 )
             }
         }
         Text(
-            text = "LISTO",
+            text = "RIR",
+            style = MaterialTheme.typography.labelSmall,
+            color = BeastAmber,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(48.dp)
+        )
+        Text(
+            text = "OK",
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(42.dp)
+            modifier = Modifier.width(40.dp)
         )
     }
 }
@@ -666,7 +697,6 @@ private fun ExerciseSetHeaderRow(
 private fun TappableWeightHeader(
     baseLabel: String,
     unit: String,
-    canSwitchUnit: Boolean,
     onToggleUnit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -674,15 +704,17 @@ private fun TappableWeightHeader(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .clickable(enabled = canSwitchUnit) { onToggleUnit() }
+            .clickable { onToggleUnit() }
             .padding(vertical = 3.dp)
     ) {
         Text(
-            text = if (canSwitchUnit) "$baseLabel ($unit) ⇄" else "$baseLabel ($unit)",
+            text = "$baseLabel ($unit) ⇄",
             style = MaterialTheme.typography.labelSmall,
-            color = if (canSwitchUnit) BeastOrange else TextSecondary,
+            color = BeastOrange,
             fontWeight = FontWeight.Black,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -694,9 +726,11 @@ private fun SwipeableExerciseSetRow(
     canDelete: Boolean,
     trackingType: String,
     activeField: SetFieldTarget?,
+    isRirHighlighted: Boolean,
     onClickWeight: () -> Unit,
     onClickReps: () -> Unit,
     onClickTime: () -> Unit,
+    onClickRir: () -> Unit,
     onToggleComplete: () -> Unit,
     onDeleteSet: () -> Unit
 ) {
@@ -715,7 +749,7 @@ private fun SwipeableExerciseSetRow(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(ErrorRed.copy(alpha = 0.85f))
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterEnd
@@ -728,14 +762,15 @@ private fun SwipeableExerciseSetRow(
             }
         }
     ) {
+        // Zero green: neutral elevated surface + orange/white completion styling
         val rowBg by animateColorAsState(
-            targetValue = if (set.isCompleted) SuccessGreen.copy(alpha = 0.14f) else SurfaceCard,
+            targetValue = if (set.isCompleted) SurfaceElevated else SurfaceCard,
             label = "exerciseSetRowBg"
         )
-        val rowBorder = if (set.isCompleted) SuccessGreen.copy(alpha = 0.55f) else SubtleBorder
+        val rowBorder = if (set.isCompleted) BeastOrange.copy(alpha = 0.6f) else SubtleBorder
 
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(10.dp),
             color = rowBg,
             border = BorderStroke(1.dp, rowBorder),
             modifier = Modifier.fillMaxWidth()
@@ -743,17 +778,17 @@ private fun SwipeableExerciseSetRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .padding(horizontal = 6.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "#${set.setNumber}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (set.isCompleted) SuccessGreen else BeastAmber,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (set.isCompleted) TextPrimary else BeastAmber,
                     fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.width(38.dp)
+                    modifier = Modifier.width(34.dp)
                 )
 
                 when (trackingType) {
@@ -763,7 +798,7 @@ private fun SwipeableExerciseSetRow(
                             suffix = "seg",
                             isHighlighted = activeField == SetFieldTarget.TIME,
                             onClick = onClickTime,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(2f)
                         )
                     }
                     "DISTANCE_OR_TIME_LOAD" -> {
@@ -772,14 +807,14 @@ private fun SwipeableExerciseSetRow(
                             suffix = set.unit.lowercase(),
                             isHighlighted = activeField == SetFieldTarget.WEIGHT,
                             onClick = onClickWeight,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.1f)
                         )
                         BeastNumericFieldBox(
                             valueText = "${set.timeSeconds}",
-                            suffix = "seg",
+                            suffix = "s",
                             isHighlighted = activeField == SetFieldTarget.TIME,
                             onClick = onClickTime,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.9f)
                         )
                     }
                     else -> {
@@ -793,22 +828,30 @@ private fun SwipeableExerciseSetRow(
                             suffix = if (weightText == "BW") "" else set.unit.lowercase(),
                             isHighlighted = activeField == SetFieldTarget.WEIGHT,
                             onClick = onClickWeight,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.1f)
                         )
                         BeastNumericFieldBox(
                             valueText = "${set.reps}",
-                            suffix = "reps",
+                            suffix = "",
                             isHighlighted = activeField == SetFieldTarget.REPS,
                             onClick = onClickReps,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.9f)
                         )
                     }
                 }
 
+                // Per-set RIR touch trigger (opens BeastRirSelectorSheet)
+                BeastNumericFieldBox(
+                    valueText = "${set.rir}",
+                    isHighlighted = isRirHighlighted,
+                    onClick = onClickRir,
+                    modifier = Modifier.width(48.dp)
+                )
+
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (set.isCompleted) SuccessGreen else ObsidianBlack,
-                    border = BorderStroke(1.dp, if (set.isCompleted) SuccessGreen else SubtleBorder),
+                    color = if (set.isCompleted) BeastOrange else ObsidianBlack,
+                    border = BorderStroke(1.dp, if (set.isCompleted) BeastOrange else SubtleBorder),
                     modifier = Modifier
                         .size(40.dp)
                         .clickable { onToggleComplete() }
@@ -818,7 +861,7 @@ private fun SwipeableExerciseSetRow(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Completar serie",
                             tint = if (set.isCompleted) ObsidianBlack else TextSecondary,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -827,9 +870,6 @@ private fun SwipeableExerciseSetRow(
     }
 }
 
-/**
- * Pure Data-Table Exercise History view (NO images).
- */
 @Composable
 private fun ExerciseTabularHistoryView(
     exerciseName: String,
@@ -844,22 +884,21 @@ private fun ExerciseTabularHistoryView(
     Column(modifier = modifier.background(ObsidianBlack)) {
         Surface(
             color = SurfaceCard,
-            border = BorderStroke(1.dp, SubtleBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                IconButton(onClick = onCloseHistory) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver al registro",
-                        tint = TextPrimary
-                    )
-                }
+                BeastCircleIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver al registro",
+                    containerColor = ObsidianBlack,
+                    onClick = onCloseHistory
+                )
                 Column {
                     Text(
                         text = "HISTORIAL DEL EJERCICIO",
@@ -895,7 +934,7 @@ private fun ExerciseTabularHistoryView(
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(tables, key = { it.sessionId }) { sessionTable ->
@@ -904,114 +943,105 @@ private fun ExerciseTabularHistoryView(
                         .format(dateFmt)
                         .replace(".", "")
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(1.dp, SubtleBorder),
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Text(
+                                text = dateStr.uppercase(Locale.getDefault()),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = BeastOrange,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = sessionTable.routineName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "SERIE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.width(52.dp)
+                            )
+                            Text(
+                                text = "CARGA",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "REPS / SEG",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "RIR",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                modifier = Modifier.width(44.dp)
+                            )
+                        }
+
+                        sessionTable.rows.forEach { r ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = dateStr.uppercase(Locale.getDefault()),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = BeastOrange,
-                                    fontWeight = FontWeight.Black
-                                )
-                                Text(
-                                    text = sessionTable.routineName,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            HorizontalDivider(color = SubtleBorder)
-
-                            // Table Headers
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = "SERIE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
+                                    text = "#${r.setNumber}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = BeastAmber,
+                                    fontWeight = FontWeight.Bold,
                                     modifier = Modifier.width(52.dp)
                                 )
-                                Text(
-                                    text = "CARGA",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "REPS / SEG",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "MODIFICADOR",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    modifier = Modifier.weight(1.2f)
-                                )
-                            }
-
-                            sessionTable.rows.forEach { r ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "#${r.setNumber}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = BeastAmber,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.width(52.dp)
-                                    )
-                                    val loadText = when {
-                                        r.trackingType == "TIME_SECONDS" -> "—"
-                                        r.trackingType == "BODYWEIGHT_OPTIONAL_LOAD" && r.weight == 0.0 -> "BW"
-                                        else -> "${formatNumericDisplay(r.weight)} ${r.unit}"
-                                    }
-                                    Text(
-                                        text = loadText,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    val repText = if (r.trackingType == "TIME_SECONDS" || r.trackingType == "DISTANCE_OR_TIME_LOAD") {
-                                        "${r.timeSeconds}s"
-                                    } else {
-                                        "${r.reps} reps"
-                                    }
-                                    Text(
-                                        text = repText,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextPrimary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = r.modifier,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1.2f)
-                                    )
+                                val loadText = when {
+                                    r.trackingType == "TIME_SECONDS" -> "—"
+                                    r.trackingType == "BODYWEIGHT_OPTIONAL_LOAD" && r.weight == 0.0 -> "BW"
+                                    else -> "${formatNumericDisplay(r.weight)} ${r.unit}"
                                 }
+                                Text(
+                                    text = loadText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                val repText = if (r.trackingType == "TIME_SECONDS" || r.trackingType == "DISTANCE_OR_TIME_LOAD") {
+                                    "${r.timeSeconds}s"
+                                } else {
+                                    "${r.reps} reps"
+                                }
+                                Text(
+                                    text = repText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${r.rir}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = BeastOrange,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.width(44.dp)
+                                )
                             }
                         }
+
+                        HorizontalDivider(color = SubtleBorder, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }

@@ -22,7 +22,7 @@ class BeastModeApp : Application() {
     val repository: BeastModeRepository by lazy {
         val seeder = DatabaseSeeder(this, database)
         val devSeeder = DevDataSeeder(this, database)
-        BeastModeRepositoryImpl(database, seeder, devSeeder)
+        BeastModeRepositoryImpl(this, database, seeder, devSeeder)
     }
 
     override fun onCreate() {

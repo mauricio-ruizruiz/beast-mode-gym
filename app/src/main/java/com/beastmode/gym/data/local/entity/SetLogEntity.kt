@@ -32,6 +32,7 @@ data class SetLogEntity(
     val unit: String,
     val reps: Int,
     val timeSeconds: Int,
-    val targetRir: Int,
+    val rir: Int = 1,
+    val targetRir: Int = 1,
     val isCompleted: Boolean
 )

@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class RoutinesListUiState(
-    val baseRoutines: List<RoutineCardModel> = emptyList(),
+    val weekARoutines: List<RoutineCardModel> = emptyList(),
+    val weekBRoutines: List<RoutineCardModel> = emptyList(),
     val extraRoutines: List<RoutineCardModel> = emptyList()
 )
 
@@ -40,10 +42,17 @@ class RoutinesViewModel(
 ) : ViewModel() {
 
     val listState: StateFlow<RoutinesListUiState> = repository.observeRoutines()
-        .combine(MutableStateFlow(Unit)) { routines, _ ->
+        .map { routines ->
             RoutinesListUiState(
-                baseRoutines = routines.filter { it.isBase }.sortedBy { it.rotationOrder },
-                extraRoutines = routines.filter { !it.isBase }.sortedBy { it.rotationOrder }
+                weekARoutines = routines
+                    .filter { it.isBase && (it.weekCycle == "A" || it.weekCycle == null) }
+                    .sortedBy { it.rotationOrder },
+                weekBRoutines = routines
+                    .filter { it.isBase && it.weekCycle == "B" }
+                    .sortedBy { it.rotationOrder },
+                extraRoutines = routines
+                    .filter { !it.isBase }
+                    .sortedBy { it.rotationOrder }
             )
         }.stateIn(
             scope = viewModelScope,
@@ -212,9 +221,12 @@ class RoutinesViewModel(
         }
     }
 
-    fun deleteCustomRoutine(routineId: String) {
+    fun deleteCurrentCustomRoutine() {
+        val id = _editorState.value.routineId ?: return
+        if (_editorState.value.isBase) return
         viewModelScope.launch {
-            repository.deleteCustomRoutine(routineId)
+            repository.deleteCustomRoutine(id)
+            _editorState.update { it.copy(savedCompleted = true) }
         }
     }
 

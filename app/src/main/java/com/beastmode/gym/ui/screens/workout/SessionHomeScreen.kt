@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +31,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -45,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -56,13 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.domain.model.ExerciseCompletionState
 import com.beastmode.gym.domain.model.WorkoutExercisePlan
+import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.theme.BeastAmber
 import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
+import com.beastmode.gym.ui.theme.SilverAccent
 import com.beastmode.gym.ui.theme.SubtleBorder
-import com.beastmode.gym.ui.theme.SuccessGreen
 import com.beastmode.gym.ui.theme.SurfaceCard
-import com.beastmode.gym.ui.theme.SurfaceElevated
 import com.beastmode.gym.ui.theme.TextPrimary
 import com.beastmode.gym.ui.theme.TextSecondary
 import com.beastmode.gym.ui.util.BeastDrawableImage
@@ -70,10 +70,6 @@ import com.beastmode.gym.ui.util.HapticHelper
 import com.beastmode.gym.ui.util.KeepScreenOnEffect
 import java.util.Locale
 
-/**
- * Level 1 of Active Workout (v3): Clean header without routine cover or plate icon,
- * giving full screen priority to the exercise map cards, and hiding the rest bar when idle.
- */
 @Composable
 fun SessionHomeScreen(
     viewModel: WorkoutViewModel,
@@ -104,7 +100,7 @@ fun SessionHomeScreen(
                         HapticHelper.vibrateTick(context)
                     }
                 }
-                WorkoutEvent.ExerciseFinishedReturnToSession -> Unit
+                WorkoutEvent.ExerciseCompletedCelebrateAndReturn -> Unit
                 is WorkoutEvent.WorkoutFinished -> onNavigateToFinish(event.sessionId)
             }
         }
@@ -148,7 +144,6 @@ fun SessionHomeScreen(
             )
         },
         bottomBar = {
-            // Only visible while a rest timer is actively counting down
             ActiveRestTimerBottomBar(
                 restTimer = state.restTimer,
                 onAdjust = { viewModel.adjustRestTimer(it) },
@@ -177,7 +172,6 @@ fun SessionHomeScreen(
                     SessionExerciseMapCard(
                         orderNumber = index + 1,
                         exercise = ex,
-                        showRir = state.userSettings?.showRir != false,
                         onClick = { onOpenExercise(ex.planKey) }
                     )
                 }
@@ -190,11 +184,11 @@ fun SessionHomeScreen(
                             containerColor = BeastOrange,
                             contentColor = ObsidianBlack
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .height(54.dp)
+                            .height(52.dp)
                     ) {
                         Text(
                             text = if (state.isSaving) "GUARDANDO SESIÓN..." else "FINALIZAR ENTRENAMIENTO",
@@ -230,17 +224,19 @@ private fun SessionCompactTopBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .height(64.dp)
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Salir",
-                        tint = TextPrimary
-                    )
-                }
+                BeastCircleIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Salir",
+                    containerColor = ObsidianBlack,
+                    onClick = onBackClick
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(
                     modifier = Modifier
@@ -282,7 +278,7 @@ private fun SessionCompactTopBar(
                     ),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.padding(end = 6.dp)
+                    modifier = Modifier.height(36.dp)
                 ) {
                     Text(
                         text = "FINALIZAR",
@@ -309,13 +305,12 @@ private fun SessionCompactTopBar(
 private fun SessionExerciseMapCard(
     orderNumber: Int,
     exercise: WorkoutExercisePlan,
-    showRir: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state = exercise.completionState
     val borderColor = when (state) {
-        ExerciseCompletionState.COMPLETED -> SuccessGreen.copy(alpha = 0.7f)
+        ExerciseCompletionState.COMPLETED -> SilverAccent
         ExerciseCompletionState.IN_PROGRESS -> BeastOrange
         ExerciseCompletionState.PENDING -> SubtleBorder
     }
@@ -340,14 +335,15 @@ private fun SessionExerciseMapCard(
                 alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize()
             )
+            // Lighter 0.65f scrim so exercise illustrations pop clearly
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.0f to ObsidianBlack.copy(alpha = 0.18f),
-                            0.44f to Color(0xCC121214),
-                            1.0f to ObsidianBlack.copy(alpha = 0.96f)
+                            0.0f to ObsidianBlack.copy(alpha = 0.08f),
+                            0.45f to ObsidianBlack.copy(alpha = 0.60f),
+                            1.0f to ObsidianBlack.copy(alpha = 0.94f)
                         )
                     )
             )
@@ -361,15 +357,15 @@ private fun SessionExerciseMapCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = ObsidianBlack.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(50),
+                    color = ObsidianBlack.copy(alpha = 0.78f),
                     border = BorderStroke(1.dp, SubtleBorder)
                 ) {
                     Text(
                         text = "#$orderNumber · ${exercise.primaryMuscles.firstOrNull().orEmpty()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextPrimary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
 
@@ -396,9 +392,8 @@ private fun SessionExerciseMapCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val rirPart = if (showRir) " · RIR ${exercise.targetRir}" else ""
                     Text(
-                        text = "${exercise.sets.size} × ${exercise.repRange}$rirPart · ${exercise.activeModifier}",
+                        text = "${exercise.sets.size} × ${exercise.repRange} · ${exercise.activeModifier}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = BeastAmber,
                         maxLines = 1,
@@ -423,19 +418,20 @@ private fun StatusPill(
     completed: Int,
     total: Int
 ) {
+    // Zero green: Silver/White for COMPLETED, BeastOrange for IN_PROGRESS, neutral dark for PENDING
     val (bg, textColor, label) = when (state) {
-        ExerciseCompletionState.COMPLETED -> Triple(SuccessGreen, ObsidianBlack, "COMPLETADO · $completed/$total")
+        ExerciseCompletionState.COMPLETED -> Triple(TextPrimary, ObsidianBlack, "COMPLETADO · $completed/$total")
         ExerciseCompletionState.IN_PROGRESS -> Triple(BeastOrange, ObsidianBlack, "EN CURSO · $completed/$total")
         ExerciseCompletionState.PENDING -> Triple(ObsidianBlack.copy(alpha = 0.8f), TextSecondary, "PENDIENTE · 0/$total")
     }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         color = bg,
         border = if (state == ExerciseCompletionState.PENDING) BorderStroke(1.dp, SubtleBorder) else null
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -457,9 +453,6 @@ private fun StatusPill(
     }
 }
 
-/**
- * Clean borderless bottom rest timer bar rendered ONLY while restTimer.isRunning is true.
- */
 @Composable
 fun ActiveRestTimerBottomBar(
     restTimer: RestTimerState,
@@ -523,6 +516,7 @@ fun ActiveRestTimerBottomBar(
                 OutlinedButton(
                     onClick = { onAdjust(-15) },
                     border = BorderStroke(1.dp, SubtleBorder),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
@@ -531,6 +525,7 @@ fun ActiveRestTimerBottomBar(
                 OutlinedButton(
                     onClick = { onAdjust(15) },
                     border = BorderStroke(1.dp, SubtleBorder),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
@@ -542,6 +537,7 @@ fun ActiveRestTimerBottomBar(
                         containerColor = BeastOrange,
                         contentColor = ObsidianBlack
                     ),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     modifier = Modifier.height(36.dp)
                 ) {

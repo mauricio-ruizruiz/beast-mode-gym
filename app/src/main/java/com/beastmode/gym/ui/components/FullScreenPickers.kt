@@ -61,7 +61,6 @@ import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ErrorRed
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
-import com.beastmode.gym.ui.theme.SuccessGreen
 import com.beastmode.gym.ui.theme.SurfaceCard
 import com.beastmode.gym.ui.theme.TextPrimary
 import com.beastmode.gym.ui.theme.TextSecondary
@@ -159,9 +158,9 @@ fun FullScreenRoutinePickerDialog(
                                     .fillMaxSize()
                                     .background(
                                         Brush.verticalGradient(
-                                            0.0f to ObsidianBlack.copy(alpha = 0.16f),
-                                            0.45f to Color(0xCC121214),
-                                            1.0f to ObsidianBlack.copy(alpha = 0.96f)
+                                            0.0f to ObsidianBlack.copy(alpha = 0.08f),
+                                            0.48f to ObsidianBlack.copy(alpha = 0.62f),
+                                            1.0f to ObsidianBlack.copy(alpha = 0.94f)
                                         )
                                     )
                             )
@@ -179,8 +178,14 @@ fun FullScreenRoutinePickerDialog(
                                     color = ObsidianBlack.copy(alpha = 0.82f),
                                     border = BorderStroke(1.dp, SubtleBorder)
                                 ) {
+                                        val badgeLabel = when {
+                                            routine.isBase && !routine.weekCycle.isNullOrBlank() ->
+                                                "SEMANA ${routine.weekCycle} · DÍA ${routine.rotationOrder}"
+                                            routine.isBase -> "BASE PPLUL · DÍA ${routine.rotationOrder}"
+                                            else -> "RUTINA EXTRA"
+                                        }
                                     Text(
-                                        text = if (routine.isBase) "BASE PPLUL · DÍA ${routine.rotationOrder}" else "RUTINA EXTRA",
+                                        text = badgeLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = BeastAmber,
                                         fontWeight = FontWeight.Bold,
@@ -341,9 +346,9 @@ fun FullScreenExerciseSwapDialog(
                                     .fillMaxSize()
                                     .background(
                                         Brush.verticalGradient(
-                                            0.0f to ObsidianBlack.copy(alpha = 0.14f),
-                                            0.48f to Color(0xCC121214),
-                                            1.0f to ObsidianBlack.copy(alpha = 0.96f)
+                                            0.0f to ObsidianBlack.copy(alpha = 0.08f),
+                                            0.50f to ObsidianBlack.copy(alpha = 0.62f),
+                                            1.0f to ObsidianBlack.copy(alpha = 0.94f)
                                         )
                                     )
                             )
@@ -595,7 +600,7 @@ fun FullScreenCompletedSessionEditorDialog(
                                         Text(
                                             text = "#${s.setNumber}",
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = if (s.isCompleted) SuccessGreen else TextSecondary,
+                                            color = if (s.isCompleted) BeastOrange else TextSecondary,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.width(36.dp)
                                         )

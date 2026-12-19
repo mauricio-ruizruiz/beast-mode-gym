@@ -13,19 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,16 +27,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.domain.model.RoutineCardModel
+import com.beastmode.gym.ui.components.BeastCircleIconButton
+import com.beastmode.gym.ui.components.BeastHeaderActionButton
+import com.beastmode.gym.ui.components.BeastTopBar
 import com.beastmode.gym.ui.theme.BeastAmber
 import com.beastmode.gym.ui.theme.BeastOrange
-import com.beastmode.gym.ui.theme.ErrorRed
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
 import com.beastmode.gym.ui.theme.SurfaceCard
@@ -60,89 +54,78 @@ fun RoutinesScreen(
 ) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
 
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBlack),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(ObsidianBlack)
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "RUTINAS",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = "Edita ejercicios, orden y portadas",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
+        // Unified 64.dp Top Bar
+        BeastTopBar(
+            title = "RUTINAS",
+            subtitle = "Ciclos A/B y personalizadas",
+            actions = {
+                BeastHeaderActionButton(
+                    label = "Nueva",
+                    icon = Icons.Default.Add,
+                    isPrimary = true,
+                    onClick = onCreateRoutine
+                )
+            }
+        )
 
-                Button(
-                    onClick = onCreateRoutine,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BeastOrange,
-                        contentColor = ObsidianBlack
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (state.weekARoutines.isNotEmpty()) {
+                item {
                     Text(
-                        text = "NUEVA",
+                        text = "ROTACIÓN PPLUL · SEMANA A",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Black
+                        color = BeastAmber
+                    )
+                }
+                items(state.weekARoutines, key = { it.id }) { routine ->
+                    VisualRoutineListItem(
+                        routine = routine,
+                        onEdit = { onEditRoutine(routine.id) }
                     )
                 }
             }
-        }
 
-        if (state.baseRoutines.isNotEmpty()) {
-            item {
-                Text(
-                    text = "ROTACIÓN BASE PPLUL (5 DÍAS)",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BeastAmber
-                )
+            if (state.weekBRoutines.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "ROTACIÓN PPLUL · SEMANA B",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = BeastAmber
+                    )
+                }
+                items(state.weekBRoutines, key = { it.id }) { routine ->
+                    VisualRoutineListItem(
+                        routine = routine,
+                        onEdit = { onEditRoutine(routine.id) }
+                    )
+                }
             }
-            items(state.baseRoutines, key = { it.id }) { routine ->
-                VisualRoutineListItem(
-                    routine = routine,
-                    onEdit = { onEditRoutine(routine.id) },
-                    onDelete = null
-                )
-            }
-        }
 
-        if (state.extraRoutines.isNotEmpty()) {
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "RUTINAS EXTRA Y PERSONALIZADAS",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BeastAmber
-                )
-            }
-            items(state.extraRoutines, key = { it.id }) { routine ->
-                VisualRoutineListItem(
-                    routine = routine,
-                    onEdit = { onEditRoutine(routine.id) },
-                    onDelete = { viewModel.deleteCustomRoutine(routine.id) }
-                )
+            if (state.extraRoutines.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "RUTINAS EXTRA Y PERSONALIZADAS",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = BeastAmber
+                    )
+                }
+                items(state.extraRoutines, key = { it.id }) { routine ->
+                    VisualRoutineListItem(
+                        routine = routine,
+                        onEdit = { onEditRoutine(routine.id) }
+                    )
+                }
             }
         }
     }
@@ -151,11 +134,10 @@ fun RoutinesScreen(
 @Composable
 private fun VisualRoutineListItem(
     routine: RoutineCardModel,
-    onEdit: () -> Unit,
-    onDelete: (() -> Unit)?
+    onEdit: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = SurfaceCard,
         border = BorderStroke(1.dp, SubtleBorder),
         modifier = Modifier
@@ -175,14 +157,15 @@ private fun VisualRoutineListItem(
                 modifier = Modifier.fillMaxSize(),
                 fallbackLabel = routine.coverTitle
             )
+            // Lighter 0.65f scrim so cover illustrations pop clearly
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.0f to ObsidianBlack.copy(alpha = 0.18f),
-                            0.45f to Color(0xCC121214),
-                            1.0f to ObsidianBlack.copy(alpha = 0.97f)
+                            0.0f to ObsidianBlack.copy(alpha = 0.08f),
+                            0.45f to ObsidianBlack.copy(alpha = 0.60f),
+                            1.0f to ObsidianBlack.copy(alpha = 0.94f)
                         )
                     )
             )
@@ -195,51 +178,34 @@ private fun VisualRoutineListItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val tag = when {
+                    routine.isBase && !routine.weekCycle.isNullOrBlank() ->
+                        "SEM ${routine.weekCycle} · DÍA ${routine.rotationOrder}"
+                    routine.isBase -> "DÍA ${routine.rotationOrder} · PPLUL"
+                    else -> "EXTRA · ${routine.blockType}"
+                }
+
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = ObsidianBlack.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(50),
+                    color = ObsidianBlack.copy(alpha = 0.78f),
                     border = BorderStroke(1.dp, SubtleBorder)
                 ) {
                     Text(
-                        text = if (routine.isBase) "DÍA ${routine.rotationOrder} · PPLUL" else "EXTRA · ${routine.blockType}",
+                        text = tag,
                         style = MaterialTheme.typography.labelSmall,
                         color = BeastAmber,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
 
-                // Only Delete (for custom) and Edit buttons — NO Play button here
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (onDelete != null) {
-                        IconButton(
-                            onClick = onDelete,
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(ObsidianBlack.copy(alpha = 0.78f), RoundedCornerShape(8.dp))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Eliminar",
-                                tint = ErrorRed,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(ObsidianBlack.copy(alpha = 0.82f), RoundedCornerShape(8.dp))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Editar",
-                            tint = BeastOrange,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+                // Only 40.dp CircleShape Edit icon on main card — NO trash can delete icon here
+                BeastCircleIconButton(
+                    icon = Icons.Default.Edit,
+                    contentDescription = "Editar rutina",
+                    tint = BeastOrange,
+                    onClick = onEdit
+                )
             }
 
             Column(

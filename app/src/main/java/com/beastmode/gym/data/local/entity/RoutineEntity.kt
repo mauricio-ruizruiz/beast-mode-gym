@@ -11,5 +11,6 @@ data class RoutineEntity(
     val isActive: Boolean,
     val isTemplate: Boolean,
     val isBase: Boolean,
-    val rotationOrder: Int
+    val rotationOrder: Int,
+    val weekCycle: String? = null
 )

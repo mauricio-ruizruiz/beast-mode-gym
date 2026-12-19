@@ -27,7 +27,11 @@ interface BeastModeRepository {
     fun observeCompletionsByEpochDay(): Flow<Map<Long, FinishedWorkoutDetail>>
     fun observeEvolutionAnalytics(): Flow<EvolutionAnalytics>
     fun observeDevSampleSessionCount(): Flow<Int>
+    fun observeSavedRestModalities(): Flow<Map<Int, String>>
+    fun observeActiveWeekCycle(): Flow<String>
 
+    suspend fun saveRestDayModality(dayIndex: Int, modalityKey: String)
+    suspend fun setActiveWeekCycle(cycle: String)
     suspend fun setActiveRoutine(routineId: String)
     suspend fun loadRoutineForEditor(routineId: String): RoutineCardModel?
     suspend fun saveRoutineEdits(
@@ -42,6 +46,7 @@ interface BeastModeRepository {
     suspend fun updateUserSettings(transform: (UserSettings) -> UserSettings)
     suspend fun selectActiveGym(gymId: String)
     suspend fun createOrSelectGym(name: String): String
+    suspend fun renameGym(gymId: String, newName: String)
     suspend fun toggleGymEquipment(gymId: String, equipmentId: String)
 
     suspend fun loadWorkoutSessionPlan(routineId: String): WorkoutSessionPlan?
