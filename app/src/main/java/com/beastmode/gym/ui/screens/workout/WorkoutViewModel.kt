@@ -31,11 +31,13 @@ data class WorkoutUiState(
     val routineId: String = "",
     val blockId: String = "",
     val routineName: String = "",
+    val routineCoverDrawable: String = "cover_fullbody",
     val userSettings: UserSettings? = null,
     val exercises: List<WorkoutExercisePlan> = emptyList(),
     val exerciseHistoryByExId: Map<String, List<ExerciseHistorySessionTable>> = emptyMap(),
     val elapsedSeconds: Int = 0,
-    val restTimer: RestTimerState = RestTimerState()
+    val restTimer: RestTimerState = RestTimerState(),
+    val isStandbyActive: Boolean = false
 ) {
     val totalSetsCount: Int
         get() = exercises.sumOf { it.sets.size }
@@ -63,11 +65,44 @@ class WorkoutViewModel(
     val events: SharedFlow<WorkoutEvent> = _events.asSharedFlow()
 
     private var startedAtMillis: Long = System.currentTimeMillis()
+    private var lastInteractionMillis: Long = System.currentTimeMillis()
+    private var isStandbyPausedByModal: Boolean = false
     private var elapsedJob: Job? = null
     private var restJob: Job? = null
 
     init {
         loadWorkout()
+        observeLiveUserSettings()
+    }
+
+    private fun observeLiveUserSettings() {
+        viewModelScope.launch {
+            repository.observeUserSettings().collect { liveSettings ->
+                if (liveSettings != null) {
+                    _uiState.update { state ->
+                        val shouldDisableStandby = liveSettings.standbyTimeoutSeconds < 15
+                        state.copy(
+                            userSettings = liveSettings,
+                            isStandbyActive = if (shouldDisableStandby) false else state.isStandbyActive
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun registerUserInteraction() {
+        lastInteractionMillis = System.currentTimeMillis()
+        if (_uiState.value.isStandbyActive) {
+            _uiState.update { it.copy(isStandbyActive = false) }
+        }
+    }
+
+    fun setStandbyPaused(paused: Boolean) {
+        isStandbyPausedByModal = paused
+        if (paused) {
+            registerUserInteraction()
+        }
     }
 
     private fun loadWorkout() {
@@ -78,12 +113,14 @@ class WorkoutViewModel(
                 return@launch
             }
             startedAtMillis = System.currentTimeMillis()
+            lastInteractionMillis = startedAtMillis
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     routineId = plan.routineId,
                     blockId = plan.blockId,
                     routineName = plan.routineName,
+                    routineCoverDrawable = plan.coverDrawable,
                     userSettings = plan.userSettings,
                     exercises = plan.exercises,
                     restTimer = RestTimerState(
@@ -102,7 +139,18 @@ class WorkoutViewModel(
         elapsedJob = viewModelScope.launch {
             while (true) {
                 delay(1_000L)
-                _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
+                val now = System.currentTimeMillis()
+                _uiState.update { state ->
+                    val timeoutSec = state.userSettings?.standbyTimeoutSeconds ?: 30
+                    val shouldActivateStandby = !state.isStandbyActive &&
+                        !isStandbyPausedByModal &&
+                        timeoutSec >= 15 &&
+                        (now - lastInteractionMillis) >= timeoutSec * 1_000L
+                    state.copy(
+                        elapsedSeconds = state.elapsedSeconds + 1,
+                        isStandbyActive = if (shouldActivateStandby) true else state.isStandbyActive
+                    )
+                }
             }
         }
     }
@@ -167,6 +215,7 @@ class WorkoutViewModel(
     }
 
     fun updateSetWeight(planKey: String, setNumber: Int, newWeight: Double) {
+        registerUserInteraction()
         val clamped = newWeight.coerceAtLeast(0.0)
         _uiState.update { state ->
             state.copy(
@@ -182,6 +231,7 @@ class WorkoutViewModel(
     }
 
     fun updateSetReps(planKey: String, setNumber: Int, newReps: Int) {
+        registerUserInteraction()
         val clamped = newReps.coerceAtLeast(0)
         _uiState.update { state ->
             state.copy(
@@ -197,6 +247,7 @@ class WorkoutViewModel(
     }
 
     fun updateSetTime(planKey: String, setNumber: Int, newTimeSeconds: Int) {
+        registerUserInteraction()
         val clamped = newTimeSeconds.coerceAtLeast(0)
         _uiState.update { state ->
             state.copy(
@@ -212,6 +263,7 @@ class WorkoutViewModel(
     }
 
     fun updateSetRir(planKey: String, setNumber: Int, newRir: Int) {
+        registerUserInteraction()
         val clamped = newRir.coerceIn(0, 5)
         _uiState.update { state ->
             state.copy(
@@ -227,6 +279,7 @@ class WorkoutViewModel(
     }
 
     fun toggleSetCompleted(planKey: String, setNumber: Int) {
+        registerUserInteraction()
         var becameCompleted = false
         var restSecondsForEx = _uiState.value.userSettings?.defaultRestSeconds ?: 90
 
@@ -370,6 +423,7 @@ class WorkoutViewModel(
     }
 
     fun adjustRestTimer(deltaSeconds: Int) {
+        registerUserInteraction()
         val current = _uiState.value.restTimer
         if (!current.isRunning) return
         val next = (current.remainingSeconds + deltaSeconds).coerceAtLeast(1)
@@ -385,6 +439,7 @@ class WorkoutViewModel(
     }
 
     fun skipRestTimer() {
+        registerUserInteraction()
         restJob?.cancel()
         _uiState.update {
             it.copy(

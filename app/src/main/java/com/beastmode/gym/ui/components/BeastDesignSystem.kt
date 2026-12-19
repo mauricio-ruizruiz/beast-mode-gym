@@ -181,7 +181,7 @@ fun BeastHeaderActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isPrimary) ObsidianBlack else BeastOrange,
+                    tint = if (isPrimary) ObsidianBlack else TextSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }

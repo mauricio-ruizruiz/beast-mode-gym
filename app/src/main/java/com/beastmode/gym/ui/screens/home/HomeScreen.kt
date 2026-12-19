@@ -2,10 +2,12 @@ package com.beastmode.gym.ui.screens.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,13 +31,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,11 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.beastmode.gym.R
 import com.beastmode.gym.domain.model.GymModel
 import com.beastmode.gym.domain.model.RoutineCardModel
 import com.beastmode.gym.ui.components.BeastCircleIconButton
-import com.beastmode.gym.ui.components.BeastHeaderActionButton
 import com.beastmode.gym.ui.components.BeastTopBar
 import com.beastmode.gym.ui.components.FullScreenCompletedSessionEditorDialog
 import com.beastmode.gym.ui.components.FullScreenRoutinePickerDialog
@@ -154,6 +154,9 @@ fun HomeScreen(
     )
     val coroutineScope = rememberCoroutineScope()
     var didSyncInitialPage by rememberSaveable { mutableStateOf(false) }
+    val launchCardScale = remember { Animatable(1f) }
+    val launchCardAlpha = remember { Animatable(1f) }
+    var isLaunchingWorkout by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.todaySlotIndex, state.weeklySlots.size) {
         if (!didSyncInitialPage && state.weeklySlots.isNotEmpty()) {
@@ -169,29 +172,50 @@ fun HomeScreen(
             .padding(bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Unified 64.dp Top Bar
+        // Unified 64.dp Top Bar: Rounded Bolt icon, subtle Sem A/B pill, and CircleShape icon-only Gym button
         val subtitle = state.userSettings?.let { "${it.name} · ${it.activeGymName}" }
         BeastTopBar(
             title = "BEAST MODE",
             subtitle = subtitle,
-            leadingDrawableRes = R.drawable.beast_logo,
+            leadingIcon = Icons.Rounded.Bolt,
             actions = {
-                BeastHeaderActionButton(
-                    label = "Sem ${state.activeWeekCycle}",
-                    onClick = { viewModel.toggleWeekCycle() }
-                )
-                BeastHeaderActionButton(
-                    label = "Gym",
-                    icon = Icons.Default.LocationOn,
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = SurfaceCard,
+                    border = BorderStroke(1.dp, SubtleBorder),
+                    modifier = Modifier
+                        .height(32.dp)
+                        .clickable { viewModel.toggleWeekCycle() }
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 11.dp)
+                    ) {
+                        Text(
+                            text = "Sem ${state.activeWeekCycle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                BeastCircleIconButton(
+                    icon = Icons.Rounded.LocationOn,
+                    contentDescription = "Cambiar gimnasio",
+                    containerColor = SurfaceCard,
+                    tint = TextPrimary,
                     onClick = { showGymPicker = true }
                 )
             }
         )
 
-        // 7-Card Weekly HorizontalPager with smooth graphicsLayer scale & alpha physics
+        // 7-Card Weekly HorizontalPager with lateral peek (24.dp) and pronounced 0.88f -> 1.0f scale physics
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
             pageSpacing = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -201,24 +225,27 @@ fun HomeScreen(
             val pageOffset = ((pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction)
                 .absoluteValue
                 .coerceIn(0f, 1f)
-            val targetScale = lerp(0.92f, 1f, 1f - pageOffset)
+            val targetScale = lerp(0.88f, 1f, 1f - pageOffset)
             val animatedScale by animateFloatAsState(
                 targetValue = targetScale,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow
                 ),
                 label = "arenaCardScale"
             )
-            val cardAlpha = lerp(0.72f, 1f, 1f - pageOffset)
+            val cardAlpha = lerp(0.68f, 1f, 1f - pageOffset)
+            val isCurrentPage = pageIndex == pagerState.currentPage
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = animatedScale
-                        scaleY = animatedScale
-                        alpha = cardAlpha
+                        val extraScale = if (isCurrentPage) launchCardScale.value else 1f
+                        val extraAlpha = if (isCurrentPage) launchCardAlpha.value else 1f
+                        scaleX = animatedScale * extraScale
+                        scaleY = animatedScale * extraScale
+                        alpha = cardAlpha * extraAlpha
                     }
             ) {
                 when {
@@ -248,7 +275,22 @@ fun HomeScreen(
                         ArenaPendingSessionCard(
                             slot = slot,
                             routine = slot.displayedRoutine,
-                            onStart = { onStartWorkout(slot.displayedRoutine.id) },
+                            onStart = {
+                                if (!isLaunchingWorkout) {
+                                    isLaunchingWorkout = true
+                                    val targetId = slot.displayedRoutine.id
+                                    coroutineScope.launch {
+                                        launch {
+                                            launchCardScale.animateTo(1.045f, tween(175))
+                                        }
+                                        launchCardAlpha.animateTo(0f, tween(175))
+                                        onStartWorkout(targetId)
+                                        launchCardScale.snapTo(1f)
+                                        launchCardAlpha.snapTo(1f)
+                                        isLaunchingWorkout = false
+                                    }
+                                }
+                            },
                             onChangeRoutine = { routinePickerSlotIndex = slot.dayIndex },
                             modifier = Modifier.fillMaxSize()
                         )
@@ -301,8 +343,8 @@ private fun WeeklyCenteredPagerIndicator(
             )
             val borderColor = when {
                 selected -> BeastOrange
-                isCompleted -> SilverAccent
-                slot.isToday -> BeastAmber
+                isCompleted -> SilverAccent.copy(alpha = 0.5f)
+                slot.isToday -> TextPrimary.copy(alpha = 0.5f)
                 else -> SubtleBorder
             }
 
@@ -344,7 +386,7 @@ private fun ArenaPendingSessionCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = SurfaceCard,
-        border = BorderStroke(1.5.dp, if (slot.isToday) BeastOrange else SubtleBorder),
+        border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -392,7 +434,7 @@ private fun ArenaPendingSessionCard(
                         Text(
                             text = if (slot.isToday) "HOY · ${routine.blockType}" else routine.blockType,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (slot.isToday) ObsidianBlack else BeastAmber,
+                            color = if (slot.isToday) ObsidianBlack else TextPrimary,
                             fontWeight = FontWeight.Black,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
@@ -441,7 +483,7 @@ private fun ArenaPendingSessionCard(
                     Text(
                         text = "${routine.exerciseCount} ejercicios · ${routine.totalSets} series totales",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BeastAmber
+                        color = TextSecondary
                     )
                 }
 
@@ -475,7 +517,7 @@ private fun ArenaPendingSessionCard(
                             Text(
                                 text = "+${routine.exercisesPreview.size - 6} ejercicios más",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BeastAmber
+                                color = TextSecondary
                             )
                         }
                     }
@@ -526,7 +568,7 @@ private fun ArenaRestDayCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = ObsidianBlack,
-        border = BorderStroke(1.5.dp, if (slot.isToday) BeastOrange else SubtleBorder),
+        border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier
     ) {
         Box(
@@ -586,13 +628,13 @@ private fun ArenaRestDayCard(
                             Icon(
                                 imageVector = Icons.Default.SelfImprovement,
                                 contentDescription = null,
-                                tint = if (slot.isToday) ObsidianBlack else BeastAmber,
+                                tint = if (slot.isToday) ObsidianBlack else TextPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = if (slot.isToday) "HOY · DESCANSO" else "DESCANSO",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (slot.isToday) ObsidianBlack else BeastAmber,
+                                color = if (slot.isToday) ObsidianBlack else TextPrimary,
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -645,7 +687,7 @@ private fun ArenaRestDayCard(
                 Text(
                     text = "MODALIDAD DE RECUPERACIÓN",
                     style = MaterialTheme.typography.labelSmall,
-                    color = BeastAmber
+                    color = TextSecondary
                 )
 
                 // Clean 2x2 grid with full legible labels ("Descanso", "Cardio", "Yoga", "Movilidad")

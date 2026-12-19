@@ -1,9 +1,14 @@
 package com.beastmode.gym.ui.screens.workout
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,7 +21,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,7 +47,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -48,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,6 +149,16 @@ fun ExerciseLogScreen(
         (state.userSettings?.sleepBehavior != "DIM_AFTER_REST" || state.restTimer.isRunning)
     KeepScreenOnEffect(enabled = keepAwake)
 
+    val isAnyModalOpen = activeTarget != null || activeRirSetNumber != null || swapDialogOpen
+    LaunchedEffect(isAnyModalOpen) {
+        viewModel.setStandbyPaused(isAnyModalOpen)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.setStandbyPaused(false)
+        }
+    }
+
     LaunchedEffect(exercise?.exerciseId) {
         exercise?.exerciseId?.let { viewModel.ensureExerciseHistoryLoaded(it) }
     }
@@ -153,18 +170,20 @@ fun ExerciseLogScreen(
                     HapticHelper.notifyRestFinished(
                         context = context,
                         hapticEnabled = state.userSettings?.hapticFeedback ?: true,
-                        soundEnabled = state.userSettings?.soundEffects ?: true
+                        soundEnabled = state.userSettings?.soundEffects ?: true,
+                        hapticIntensity = state.userSettings?.hapticIntensity,
+                        soundTone = state.userSettings?.soundTone
                     )
                 }
                 WorkoutEvent.SetCompletedTick -> {
                     if (state.userSettings?.hapticFeedback != false) {
-                        HapticHelper.vibrateTick(context)
+                        HapticHelper.vibrateTick(context, state.userSettings?.hapticIntensity)
                     }
                 }
                 WorkoutEvent.ExerciseCompletedCelebrateAndReturn -> {
                     if (state.userSettings?.hapticFeedback != false) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        HapticHelper.vibrateExerciseCompleted(context)
+                        HapticHelper.vibrateExerciseCompleted(context, state.userSettings?.hapticIntensity)
                     }
                     coroutineScope {
                         launch {
@@ -301,51 +320,25 @@ fun ExerciseLogScreen(
                 commitTargetValue(valueStr)
                 activeTarget = null
             },
-            onNextSet = { valueStr ->
-                commitTargetValue(valueStr)
-                activeTarget = when (target.field) {
-                    SetFieldTarget.WEIGHT -> {
-                        val nextField = if (exercise.trackingType == "DISTANCE_OR_TIME_LOAD") {
-                            SetFieldTarget.TIME
-                        } else {
-                            SetFieldTarget.REPS
-                        }
-                        ActiveKeypadTarget(target.setNumber, nextField)
-                    }
-                    SetFieldTarget.REPS, SetFieldTarget.TIME -> {
-                        if (hasNextSet) {
-                            val firstField = if (exercise.trackingType == "TIME_SECONDS") {
-                                SetFieldTarget.TIME
-                            } else {
-                                SetFieldTarget.WEIGHT
-                            }
-                            ActiveKeypadTarget(target.setNumber + 1, firstField)
-                        } else {
-                            null
-                        }
-                    }
-                }
-            },
             onDismiss = { activeTarget = null }
         )
     }
 
-    Scaffold(
-        containerColor = ObsidianBlack,
-        bottomBar = {
-            ActiveRestTimerBottomBar(
-                restTimer = state.restTimer,
-                onAdjust = { viewModel.adjustRestTimer(it) },
-                onSkip = { viewModel.skipRestTimer() }
-            )
-        }
-    ) { innerPadding ->
+    WorkoutStandbyContainer(
+        isStandbyActive = state.isStandbyActive,
+        stripDrawable = exercise.drawable,
+        contextTitle = exercise.exerciseName,
+        elapsedSeconds = state.elapsedSeconds,
+        restTimer = state.restTimer,
+        onUserTouch = { viewModel.registerUserInteraction() },
+        onUnlockStandby = { viewModel.registerUserInteraction() }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(ObsidianBlack)
                 .statusBarsPadding()
-                .padding(bottom = innerPadding.calculateBottomPadding())
+                .navigationBarsPadding()
                 .offset { IntOffset(shakeOffsetPx.value.roundToInt(), 0) }
                 .then(
                     if (pulseGlowAlpha.value > 0.01f) {
@@ -360,7 +353,9 @@ fun ExerciseLogScreen(
                     exerciseName = exercise.exerciseName,
                     tables = state.exerciseHistoryByExId[exercise.exerciseId].orEmpty(),
                     onCloseHistory = { showHistoryTab = false },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 )
             } else {
                 ExerciseVisualHeroFlexTop(
@@ -374,12 +369,12 @@ fun ExerciseLogScreen(
                         .weight(1f)
                 )
 
-                // Bottom-anchored Set Table (Serie | Peso | Reps | RIR | OK)
+                // Bottom-anchored Set Table (SERIE | PESO | REPS | RIR | OK)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(ObsidianBlack)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ExerciseSetHeaderRow(
@@ -392,7 +387,7 @@ fun ExerciseLogScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 276.dp)
+                            .heightIn(max = 264.dp)
                     ) {
                         items(
                             items = exercise.sets,
@@ -418,13 +413,13 @@ fun ExerciseLogScreen(
                         onClick = { viewModel.addSet(exercise.planKey) },
                         border = BorderStroke(1.dp, SubtleBorder),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(vertical = 10.dp),
+                        contentPadding = PaddingValues(vertical = 9.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = BeastAmber,
+                            tint = TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -434,6 +429,27 @@ fun ExerciseLogScreen(
                             color = TextPrimary
                         )
                     }
+                }
+            }
+
+            // Fixed 64.dp bottom slot for Rest Timer so tapping OK NEVER resizes or shifts the hero image or set table
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(ObsidianBlack),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = state.restTimer.isRunning,
+                    enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
+                ) {
+                    FixedSlotRestTimerBar(
+                        restTimer = state.restTimer,
+                        onAdjust = { viewModel.adjustRestTimer(it) },
+                        onSkip = { viewModel.skipRestTimer() }
+                    )
                 }
             }
         }
@@ -495,7 +511,7 @@ private fun ExerciseVisualHeroFlexTop(
                 BeastCircleIconButton(
                     icon = Icons.Default.History,
                     contentDescription = "Historial de ejercicio",
-                    tint = BeastAmber,
+                    tint = TextPrimary,
                     onClick = onOpenHistory
                 )
 
@@ -521,7 +537,7 @@ private fun ExerciseVisualHeroFlexTop(
             Text(
                 text = exercise.primaryMuscles.joinToString(" · ").uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = BeastAmber
+                color = TextSecondary
             )
             Text(
                 text = exercise.exerciseName,
@@ -566,7 +582,7 @@ private fun ExerciseVisualHeroFlexTop(
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = null,
-                                tint = BeastAmber,
+                                tint = TextSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
@@ -608,7 +624,9 @@ private fun ExerciseSetHeaderRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -617,6 +635,8 @@ private fun ExerciseSetHeaderRow(
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.width(38.dp)
         )
         when (trackingType) {
@@ -678,8 +698,7 @@ private fun ExerciseSetHeaderRow(
         Text(
             text = "RIR",
             style = MaterialTheme.typography.labelSmall,
-            color = BeastAmber,
-            fontWeight = FontWeight.Black,
+            color = TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(48.dp)
         )
@@ -710,8 +729,8 @@ private fun TappableWeightHeader(
         Text(
             text = "$baseLabel ($unit) ⇄",
             style = MaterialTheme.typography.labelSmall,
-            color = BeastOrange,
-            fontWeight = FontWeight.Black,
+            color = TextPrimary,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false
@@ -767,7 +786,7 @@ private fun SwipeableExerciseSetRow(
             targetValue = if (set.isCompleted) SurfaceElevated else SurfaceCard,
             label = "exerciseSetRowBg"
         )
-        val rowBorder = if (set.isCompleted) BeastOrange.copy(alpha = 0.6f) else SubtleBorder
+        val rowBorder = if (set.isCompleted) SubtleBorder else SubtleBorder
 
         Surface(
             shape = RoundedCornerShape(10.dp),
@@ -785,10 +804,10 @@ private fun SwipeableExerciseSetRow(
                 Text(
                     text = "#${set.setNumber}",
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (set.isCompleted) TextPrimary else BeastAmber,
-                    fontWeight = FontWeight.Black,
+                    color = if (set.isCompleted) TextPrimary else TextSecondary,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.width(34.dp)
+                    modifier = Modifier.width(38.dp)
                 )
 
                 when (trackingType) {
@@ -1034,8 +1053,8 @@ private fun ExerciseTabularHistoryView(
                                 Text(
                                     text = "${r.rir}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = BeastOrange,
-                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.width(44.dp)
                                 )
                             }
@@ -1043,6 +1062,92 @@ private fun ExerciseTabularHistoryView(
 
                         HorizontalDivider(color = SubtleBorder, modifier = Modifier.padding(top = 6.dp))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FixedSlotRestTimerBar(
+    restTimer: RestTimerState,
+    onAdjust: (Int) -> Unit,
+    onSkip: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(SurfaceCard)
+    ) {
+        val progress = if (restTimer.totalSeconds > 0) {
+            (restTimer.remainingSeconds.toFloat() / restTimer.totalSeconds.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { progress },
+            color = BeastOrange,
+            trackColor = SubtleBorder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "DESCANSO",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
+                )
+                Text(
+                    text = formatSecondsClock(restTimer.remainingSeconds),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = BeastOrange,
+                    fontWeight = FontWeight.Black
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = { onAdjust(-15) },
+                    border = BorderStroke(1.dp, SubtleBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text("-15s", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                }
+                OutlinedButton(
+                    onClick = { onAdjust(15) },
+                    border = BorderStroke(1.dp, SubtleBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text("+15s", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                }
+                androidx.compose.material3.Button(
+                    onClick = onSkip,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = BeastOrange,
+                        contentColor = ObsidianBlack
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Text("Saltar", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }
         }

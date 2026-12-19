@@ -1,61 +1,110 @@
 package com.beastmode.gym.ui.util
 
 import android.content.Context
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
+enum class HapticIntensityOption(
+    val key: String,
+    val label: String,
+    val tickMs: Long,
+    val tickAmp: Int,
+    val pulsePrimaryAmp: Int,
+    val pulseSecondaryAmp: Int,
+    val durationScale: Float
+) {
+    LOW("LOW", "Bajo", 18L, 65, 85, 110, 0.75f),
+    MEDIUM("MEDIUM", "Medio", 26L, 125, 145, 175, 0.90f),
+    STRONG("STRONG", "Fuerte", 34L, 195, 210, 245, 1.0f),
+    EXTRA_STRONG("EXTRA_STRONG", "Extra Fuerte", 46L, 255, 255, 255, 1.25f);
+
+    companion object {
+        fun fromKey(key: String?): HapticIntensityOption {
+            return entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: STRONG
+        }
+    }
+}
+
 /**
- * Safely triggers haptic pulses and notification tones for rest timer, set completion, and exercise completion.
+ * Triggers intensity-aware haptic pulses and zero-AudioFocus SoundPool notification tones.
  */
 object HapticHelper {
 
-    fun notifyRestFinished(context: Context, hapticEnabled: Boolean, soundEnabled: Boolean) {
+    @Volatile
+    private var cachedIntensity: HapticIntensityOption = HapticIntensityOption.STRONG
+
+    fun setGlobalIntensity(intensityKey: String?) {
+        cachedIntensity = HapticIntensityOption.fromKey(intensityKey)
+    }
+
+    fun notifyRestFinished(
+        context: Context,
+        hapticEnabled: Boolean,
+        soundEnabled: Boolean,
+        hapticIntensity: String? = null,
+        soundTone: String? = null
+    ) {
         if (hapticEnabled) {
-            vibrateRestFinished(context)
+            vibrateRestFinished(context, hapticIntensity)
         }
         if (soundEnabled) {
-            playCompletionBeep()
+            BeastSoundManager.playTone(context, soundTone)
         }
     }
 
-    fun vibrateExerciseCompleted(context: Context) {
+    fun previewIntensity(context: Context, intensityKey: String) {
+        val level = HapticIntensityOption.fromKey(intensityKey)
+        cachedIntensity = level
         runCatching {
             val vibrator = obtainVibrator(context) ?: return
             if (!vibrator.hasVibrator()) return
-            val timings = longArrayOf(0L, 90L, 55L, 140L)
-            val amplitudes = intArrayOf(0, 200, 0, 255)
+            val d1 = (70L * level.durationScale).toLong()
+            val d2 = (110L * level.durationScale).toLong()
+            val timings = longArrayOf(0L, d1, 45L, d2)
+            val amplitudes = intArrayOf(0, level.pulsePrimaryAmp, 0, level.pulseSecondaryAmp)
             vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
         }
     }
 
-    fun vibrateRestFinished(context: Context) {
+    fun vibrateExerciseCompleted(context: Context, intensityKey: String? = null) {
+        val level = intensityKey?.let { HapticIntensityOption.fromKey(it) } ?: cachedIntensity
         runCatching {
             val vibrator = obtainVibrator(context) ?: return
             if (!vibrator.hasVibrator()) return
-            val timings = longArrayOf(0L, 180L, 90L, 260L)
-            val amplitudes = intArrayOf(0, 220, 0, 255)
+            val d1 = (90L * level.durationScale).toLong()
+            val d2 = (145L * level.durationScale).toLong()
+            val timings = longArrayOf(0L, d1, 55L, d2)
+            val amplitudes = intArrayOf(0, level.pulsePrimaryAmp, 0, level.pulseSecondaryAmp)
             vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
         }
     }
 
-    fun vibrateTick(context: Context) {
+    fun vibrateRestFinished(context: Context, intensityKey: String? = null) {
+        val level = intensityKey?.let { HapticIntensityOption.fromKey(it) } ?: cachedIntensity
         runCatching {
             val vibrator = obtainVibrator(context) ?: return
             if (!vibrator.hasVibrator()) return
-            vibrator.vibrate(
-                VibrationEffect.createOneShot(35L, VibrationEffect.DEFAULT_AMPLITUDE)
-            )
+            val d1 = (175L * level.durationScale).toLong()
+            val d2 = (260L * level.durationScale).toLong()
+            val timings = longArrayOf(0L, d1, 85L, d2)
+            val amplitudes = intArrayOf(0, level.pulsePrimaryAmp, 0, level.pulseSecondaryAmp)
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
         }
     }
 
-    private fun playCompletionBeep() {
+    fun vibrateTick(context: Context, intensityKey: String? = null) {
+        val level = intensityKey?.let { HapticIntensityOption.fromKey(it) } ?: cachedIntensity
         runCatching {
-            val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
-            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 280)
+            val vibrator = obtainVibrator(context) ?: return
+            if (!vibrator.hasVibrator()) return
+            val amp = if (vibrator.hasAmplitudeControl()) {
+                level.tickAmp
+            } else {
+                VibrationEffect.DEFAULT_AMPLITUDE
+            }
+            vibrator.vibrate(VibrationEffect.createOneShot(level.tickMs, amp))
         }
     }
 

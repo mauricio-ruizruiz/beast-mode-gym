@@ -78,6 +78,10 @@ class SettingsViewModel(
 
     fun renameActiveGym(newName: String) {
         val gymId = uiState.value.settings?.activeGymId ?: return
+        renameGymById(gymId, newName)
+    }
+
+    fun renameGymById(gymId: String, newName: String) {
         viewModelScope.launch {
             repository.renameGym(gymId, newName)
             _events.tryEmit(SettingsMessageEvent.ToastMessage("Nombre de gimnasio actualizado"))
@@ -86,8 +90,12 @@ class SettingsViewModel(
 
     fun toggleEquipmentInActiveGym(equipmentId: String) {
         val activeGymId = uiState.value.settings?.activeGymId ?: return
+        toggleEquipmentInGym(activeGymId, equipmentId)
+    }
+
+    fun toggleEquipmentInGym(gymId: String, equipmentId: String) {
         viewModelScope.launch {
-            repository.toggleGymEquipment(activeGymId, equipmentId)
+            repository.toggleGymEquipment(gymId, equipmentId)
         }
     }
 
@@ -140,9 +148,27 @@ class SettingsViewModel(
         }
     }
 
+    fun updateHapticIntensity(intensityKey: String) {
+        viewModelScope.launch {
+            repository.updateUserSettings { it.copy(hapticIntensity = intensityKey) }
+        }
+    }
+
     fun updateSoundEffects(enabled: Boolean) {
         viewModelScope.launch {
             repository.updateUserSettings { it.copy(soundEffects = enabled) }
+        }
+    }
+
+    fun updateSoundTone(toneKey: String) {
+        viewModelScope.launch {
+            repository.updateUserSettings { it.copy(soundTone = toneKey) }
+        }
+    }
+
+    fun updateStandbyTimeout(seconds: Int) {
+        viewModelScope.launch {
+            repository.updateUserSettings { it.copy(standbyTimeoutSeconds = seconds) }
         }
     }
 

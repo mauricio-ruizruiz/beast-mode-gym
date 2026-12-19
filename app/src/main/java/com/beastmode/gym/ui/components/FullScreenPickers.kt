@@ -512,32 +512,37 @@ fun FullScreenCompletedSessionEditorDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                        .height(64.dp)
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp)
                     ) {
-                        IconButton(onClick = onDismiss) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Volver",
-                                tint = TextPrimary
-                            )
-                        }
-                        Column {
+                        BeastCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            containerColor = ObsidianBlack,
+                            onClick = onDismiss
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "EDITAR ENTRENAMIENTO",
+                                text = "Editar entrenamiento",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary,
-                                fontWeight = FontWeight.Black
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = sessionData.summary.routineName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = BeastAmber,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -551,15 +556,22 @@ fun FullScreenCompletedSessionEditorDialog(
                             contentColor = ObsidianBlack
                         ),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.padding(end = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("GUARDAR", fontWeight = FontWeight.Black)
+                        Text(
+                            text = "Guardar",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -586,7 +598,7 @@ fun FullScreenCompletedSessionEditorDialog(
                                 Text(
                                     text = exerciseName,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = BeastAmber,
+                                    color = TextPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
 
@@ -600,7 +612,7 @@ fun FullScreenCompletedSessionEditorDialog(
                                         Text(
                                             text = "#${s.setNumber}",
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = if (s.isCompleted) BeastOrange else TextSecondary,
+                                            color = if (s.isCompleted) TextPrimary else TextSecondary,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.width(36.dp)
                                         )

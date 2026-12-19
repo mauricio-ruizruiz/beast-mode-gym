@@ -179,7 +179,7 @@ fun VisualFinishHeroCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = SurfaceCard,
-        border = BorderStroke(1.5.dp, BeastOrange.copy(alpha = 0.78f)),
+        border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -292,7 +292,7 @@ fun VisualFinishHeroCard(
                     Text(
                         text = detail.routineName,
                         style = MaterialTheme.typography.titleMedium,
-                        color = BeastAmber,
+                        color = TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

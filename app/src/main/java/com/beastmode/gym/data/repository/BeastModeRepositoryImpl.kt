@@ -52,6 +52,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.UUID
 
 class BeastModeRepositoryImpl(
@@ -67,6 +68,7 @@ class BeastModeRepositoryImpl(
 
     private val _restModalitiesFlow = MutableStateFlow(loadPersistedRestModalities())
     private val _activeWeekCycleFlow = MutableStateFlow(uiPrefs.getString(KEY_WEEK_CYCLE, "A") ?: "A")
+    private val _extraPrefsVersionFlow = MutableStateFlow(0)
 
     private fun loadPersistedRestModalities(): Map<Int, String> {
         return (0..6).mapNotNull { day ->
@@ -97,15 +99,16 @@ class BeastModeRepositoryImpl(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeUserSettings(): Flow<UserSettings?> {
-        return dao.observeUserProfile().flatMapLatest { profile ->
-            if (profile == null) {
-                flowOf(null)
-            } else {
-                dao.observeGymById(profile.activeGymId).map { gym ->
-                    profile.toUserSettings(gym)
+        return combine(dao.observeUserProfile(), _extraPrefsVersionFlow) { profile, _ -> profile }
+            .flatMapLatest { profile ->
+                if (profile == null) {
+                    flowOf(null)
+                } else {
+                    dao.observeGymById(profile.activeGymId).map { gym ->
+                        profile.toUserSettings(gym)
+                    }
                 }
             }
-        }
     }
 
     override fun observeRoutines(): Flow<List<RoutineCardModel>> {
@@ -282,6 +285,7 @@ class BeastModeRepositoryImpl(
                 )
             }
 
+            val esMonthFmt = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("es"))
             val weeklyFrequencyCounts = (4 downTo 0).map { weeksBack ->
                 val weekEnd = today.minusDays((weeksBack * 7).toLong())
                 val weekStart = weekEnd.minusDays(6)
@@ -289,7 +293,12 @@ class BeastModeRepositoryImpl(
                     val d = Instant.ofEpochMilli(s.finishedAtMillis).atZone(zone).toLocalDate()
                     !d.isBefore(weekStart) && !d.isAfter(weekEnd)
                 }
-                val label = if (weeksBack == 0) "Actual" else "S-$weeksBack"
+                val label = if (weeksBack == 0) {
+                    "Actual"
+                } else {
+                    weekStart.format(esMonthFmt).replace(".", "")
+                        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+                }
                 label to count
             }
 
@@ -491,6 +500,14 @@ class BeastModeRepositoryImpl(
         val currentEntity = dao.getUserProfileOnce() ?: return
         val currentGym = dao.getGymByIdOnce(currentEntity.activeGymId)
         val updated = transform(currentEntity.toUserSettings(currentGym))
+        uiPrefs.edit()
+            .putString(KEY_HAPTIC_INTENSITY, updated.hapticIntensity)
+            .putString(KEY_SOUND_TONE, updated.soundTone)
+            .putInt(KEY_STANDBY_TIMEOUT, updated.standbyTimeoutSeconds)
+            .apply()
+        com.beastmode.gym.ui.util.HapticHelper.setGlobalIntensity(updated.hapticIntensity)
+        _extraPrefsVersionFlow.value += 1
+
         dao.insertUserProfile(
             currentEntity.copy(
                 name = updated.name,
@@ -1003,6 +1020,10 @@ class BeastModeRepositoryImpl(
     }
 
     private fun UserProfileEntity.toUserSettings(gym: GymEntity?): UserSettings {
+        val hapticInt = uiPrefs.getString(KEY_HAPTIC_INTENSITY, "STRONG") ?: "STRONG"
+        val tone = uiPrefs.getString(KEY_SOUND_TONE, "PULSE") ?: "PULSE"
+        val standby = uiPrefs.getInt(KEY_STANDBY_TIMEOUT, 30)
+        com.beastmode.gym.ui.util.HapticHelper.setGlobalIntensity(hapticInt)
         return UserSettings(
             name = name,
             bodyWeight = bodyWeight,
@@ -1012,9 +1033,12 @@ class BeastModeRepositoryImpl(
             lbsIncrement = lbsIncrement,
             autoStartRest = autoStartRest,
             hapticFeedback = hapticFeedback,
+            hapticIntensity = hapticInt,
             soundEffects = soundEffects,
+            soundTone = tone,
             keepScreenOn = keepScreenOn,
             sleepBehavior = sleepBehavior,
+            standbyTimeoutSeconds = standby,
             showRir = true,
             defaultRestSeconds = defaultRestSeconds,
             quickExerciseUnitSwitch = true,
@@ -1029,6 +1053,9 @@ class BeastModeRepositoryImpl(
         private const val KG_TO_LBS = 2.20462262
         private const val UI_PREFS_NAME = "beastmode_ui_v4_prefs"
         private const val KEY_WEEK_CYCLE = "active_week_cycle"
+        private const val KEY_HAPTIC_INTENSITY = "haptic_intensity"
+        private const val KEY_SOUND_TONE = "sound_tone"
+        private const val KEY_STANDBY_TIMEOUT = "standby_timeout_sec"
         private val PLATE_LOADED_EQUIPMENT = setOf(
             "eq_olympic_barbell",
             "eq_ez_bar",

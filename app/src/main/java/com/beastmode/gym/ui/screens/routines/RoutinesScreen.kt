@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,11 +31,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beastmode.gym.domain.model.RoutineCardModel
-import com.beastmode.gym.ui.components.BeastCircleIconButton
 import com.beastmode.gym.ui.components.BeastHeaderActionButton
 import com.beastmode.gym.ui.components.BeastTopBar
-import com.beastmode.gym.ui.theme.BeastAmber
-import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
 import com.beastmode.gym.ui.theme.SurfaceCard
@@ -59,7 +54,6 @@ fun RoutinesScreen(
             .fillMaxSize()
             .background(ObsidianBlack)
     ) {
-        // Unified 64.dp Top Bar
         BeastTopBar(
             title = "RUTINAS",
             subtitle = "Ciclos A/B y personalizadas",
@@ -83,7 +77,8 @@ fun RoutinesScreen(
                     Text(
                         text = "ROTACIÓN PPLUL · SEMANA A",
                         style = MaterialTheme.typography.labelLarge,
-                        color = BeastAmber
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 items(state.weekARoutines, key = { it.id }) { routine ->
@@ -100,7 +95,8 @@ fun RoutinesScreen(
                     Text(
                         text = "ROTACIÓN PPLUL · SEMANA B",
                         style = MaterialTheme.typography.labelLarge,
-                        color = BeastAmber
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 items(state.weekBRoutines, key = { it.id }) { routine ->
@@ -117,7 +113,8 @@ fun RoutinesScreen(
                     Text(
                         text = "RUTINAS EXTRA Y PERSONALIZADAS",
                         style = MaterialTheme.typography.labelLarge,
-                        color = BeastAmber
+                        color = TextSecondary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 items(state.extraRoutines, key = { it.id }) { routine ->
@@ -147,7 +144,7 @@ private fun VisualRoutineListItem(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp)
+                .height(168.dp)
         ) {
             BeastDrawableImage(
                 drawableName = routine.coverDrawable,
@@ -157,63 +154,49 @@ private fun VisualRoutineListItem(
                 modifier = Modifier.fillMaxSize(),
                 fallbackLabel = routine.coverTitle
             )
-            // Lighter 0.65f scrim so cover illustrations pop clearly
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             0.0f to ObsidianBlack.copy(alpha = 0.08f),
-                            0.45f to ObsidianBlack.copy(alpha = 0.60f),
-                            1.0f to ObsidianBlack.copy(alpha = 0.94f)
+                            0.48f to ObsidianBlack.copy(alpha = 0.56f),
+                            1.0f to ObsidianBlack.copy(alpha = 0.92f)
                         )
                     )
             )
 
-            Row(
+            val tag = when {
+                routine.isBase && !routine.weekCycle.isNullOrBlank() ->
+                    "SEM ${routine.weekCycle} · DÍA ${routine.rotationOrder}"
+                routine.isBase -> "DÍA ${routine.rotationOrder} · PPLUL"
+                else -> "EXTRA · ${routine.blockType}"
+            }
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = ObsidianBlack.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, SubtleBorder),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(12.dp)
             ) {
-                val tag = when {
-                    routine.isBase && !routine.weekCycle.isNullOrBlank() ->
-                        "SEM ${routine.weekCycle} · DÍA ${routine.rotationOrder}"
-                    routine.isBase -> "DÍA ${routine.rotationOrder} · PPLUL"
-                    else -> "EXTRA · ${routine.blockType}"
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = ObsidianBlack.copy(alpha = 0.78f),
-                    border = BorderStroke(1.dp, SubtleBorder)
-                ) {
-                    Text(
-                        text = tag,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BeastAmber,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-
-                // Only 40.dp CircleShape Edit icon on main card — NO trash can delete icon here
-                BeastCircleIconButton(
-                    icon = Icons.Default.Edit,
-                    contentDescription = "Editar rutina",
-                    tint = BeastOrange,
-                    onClick = onEdit
+                Text(
+                    text = tag,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
 
+            // Clean title + summary ONLY (no text exercise list, no pencil button; full card is tappable)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = routine.name,
@@ -224,17 +207,9 @@ private fun VisualRoutineListItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = routine.exercisesPreview.joinToString(" · ") { it.name }
-                        .ifBlank { routine.description },
+                    text = "${routine.exerciseCount} ejercicios · ${routine.totalSets} series",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${routine.exerciseCount} ejercicios · ${routine.totalSets} series totales",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = BeastOrange
+                    color = TextSecondary
                 )
             }
         }

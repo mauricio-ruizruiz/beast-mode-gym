@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beastmode.gym.ui.screens.workout.FullScreenPlateCalculatorDialog
-import com.beastmode.gym.ui.theme.BeastAmber
 import com.beastmode.gym.ui.theme.BeastOrange
 import com.beastmode.gym.ui.theme.ObsidianBlack
 import com.beastmode.gym.ui.theme.SubtleBorder
@@ -69,13 +67,15 @@ data class KeypadRequest(
     val initialValue: String,
     val mode: NumericKeypadMode,
     val showNextSetAction: Boolean = false,
-    val nextActionLabel: String = "Siguiente serie",
+    val nextActionLabel: String = "",
     val showPlateCalculator: Boolean = false
 )
 
 /**
  * Custom dark-themed numeric keypad BottomSheet replacing Android's native soft keyboard.
- * Shows the Plate Calculator trigger ONLY when [request.showPlateCalculator] is true (barbell/plate exercises).
+ * - Large comfortable touch area for LIMPIAR
+ * - Single clean CONFIRMAR action (no distracting "Siguiente campo / Reps ->" button)
+ * - Plate Calculator trigger ONLY when [request.showPlateCalculator] is true
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +83,7 @@ fun BeastNumericKeypadSheet(
     request: KeypadRequest,
     hapticEnabled: Boolean = true,
     onConfirm: (String) -> Unit,
-    onNextSet: ((String) -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") onNextSet: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -162,7 +162,7 @@ fun BeastNumericKeypadSheet(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top title + Plate Calculator button (only for barbell/plate exercises) + Clear
+            // Top title + Plate Calculator button + Large comfortable LIMPIAR button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -171,8 +171,11 @@ fun BeastNumericKeypadSheet(
                 Text(
                     text = request.title.uppercase(Locale.getDefault()),
                     style = MaterialTheme.typography.labelLarge,
-                    color = BeastAmber,
-                    modifier = Modifier.weight(1f)
+                    color = TextSecondary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
                 )
 
                 Row(
@@ -181,54 +184,76 @@ fun BeastNumericKeypadSheet(
                 ) {
                     if (request.showPlateCalculator) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = BeastOrange.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, BeastOrange),
-                            modifier = Modifier.clickable {
-                                tick()
-                                showFullScreenPlates = true
-                            }
+                            shape = RoundedCornerShape(10.dp),
+                            color = SurfaceElevated,
+                            border = BorderStroke(1.dp, BeastOrange.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .height(40.dp)
+                                .clickable {
+                                    tick()
+                                    showFullScreenPlates = true
+                                }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.FitnessCenter,
                                     contentDescription = "Calculadora de discos",
                                     tint = BeastOrange,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "DISCOS",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = BeastOrange,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TextPrimary,
                                     fontWeight = FontWeight.Black
                                 )
                             }
                         }
                     }
 
-                    Text(
-                        text = "LIMPIAR",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
+                    // Much larger and comfortable touch area for LIMPIAR (40.dp height, wide padding)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, SubtleBorder),
                         modifier = Modifier
+                            .height(40.dp)
                             .clickable {
                                 tick()
                                 replaceOnFirstDigit = false
                                 buffer = "0"
                             }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = null,
+                                tint = TextSecondary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "LIMPIAR",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = ObsidianBlack,
-                border = BorderStroke(1.5.dp, BeastOrange),
+                border = BorderStroke(1.dp, SubtleBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -248,7 +273,7 @@ fun BeastNumericKeypadSheet(
                         Text(
                             text = request.unitSuffix,
                             style = MaterialTheme.typography.titleMedium,
-                            color = BeastOrange,
+                            color = TextSecondary,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
@@ -298,63 +323,32 @@ fun BeastNumericKeypadSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // Single clean CONFIRMAR button
+            Button(
+                onClick = {
+                    tick()
+                    onConfirm(buffer.ifBlank { "0" })
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BeastOrange,
+                    contentColor = ObsidianBlack
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
-                if (request.showNextSetAction && onNextSet != null) {
-                    OutlinedButton(
-                        onClick = {
-                            tick()
-                            onNextSet(buffer.ifBlank { "0" })
-                        },
-                        border = BorderStroke(1.dp, BeastAmber),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = request.nextActionLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BeastAmber
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = BeastAmber,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        tick()
-                        onConfirm(buffer.ifBlank { "0" })
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BeastOrange,
-                        contentColor = ObsidianBlack
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "CONFIRMAR",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Black
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "CONFIRMAR",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black
+                )
             }
         }
     }
@@ -410,7 +404,7 @@ private fun QuickPill(
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = SurfaceElevated,
-        border = BorderStroke(1.dp, if (highlight) BeastAmber.copy(alpha = 0.45f) else SubtleBorder),
+        border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier
             .height(38.dp)
             .clickable { onClick() }
@@ -419,7 +413,8 @@ private fun QuickPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (highlight) BeastAmber else TextPrimary
+                color = if (highlight) TextPrimary else TextSecondary,
+                fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium
             )
         }
     }
@@ -432,7 +427,7 @@ private fun KeypadDigitButton(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = SurfaceElevated,
         border = BorderStroke(1.dp, SubtleBorder),
         modifier = modifier
@@ -444,7 +439,7 @@ private fun KeypadDigitButton(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                     contentDescription = "Borrar",
-                    tint = BeastOrange,
+                    tint = TextPrimary,
                     modifier = Modifier.size(22.dp)
                 )
             } else {
@@ -483,7 +478,7 @@ fun BeastNumericFieldBox(
             .clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -495,7 +490,7 @@ fun BeastNumericFieldBox(
                 textAlign = TextAlign.Center
             )
             if (suffix.isNotBlank()) {
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(3.dp))
                 Text(
                     text = suffix,
                     style = MaterialTheme.typography.labelSmall,
